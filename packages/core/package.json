@@ -9,7 +9,7 @@
   },
   "scripts": {
     "build": "prisma generate && tsc -p tsconfig.build.json",
-    "typecheck": "prisma generate >/dev/null && tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
     "prisma:generate": "prisma generate",
     "migrate": "prisma migrate deploy",
     "seed": "node dist/seed/seed.js",

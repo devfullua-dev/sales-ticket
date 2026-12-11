@@ -35,5 +35,5 @@ Thumbs.db
 !.vscode/extensions.json
 
 # local tooling
-.claude/settings.local.json
+.claude/
 tmp/

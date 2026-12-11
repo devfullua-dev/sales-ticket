@@ -39,6 +39,23 @@ export function buildDocument(app: INestApplication): OpenAPIObject {
     .build();
   const doc = SwaggerModule.createDocument(app, config);
   doc.openapi = '3.1.0';
+  // route params are validated by ZodPipe (not class-validator), so declare them for clients here
+  for (const [path, item] of Object.entries(doc.paths)) {
+    const names = [...path.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!);
+    for (const op of Object.values(item) as { parameters?: { name: string; in: string }[] }[]) {
+      if (typeof op !== 'object' || !op || !('responses' in op)) continue;
+      const params = (op.parameters ??= []);
+      for (const name of names) {
+        if (params.some((p) => p.in === 'path' && p.name === name)) continue;
+        params.unshift({
+          name,
+          in: 'path',
+          required: true,
+          schema: name === 'id' && /tickets/.test(path) ? { type: 'string', pattern: '^\\d+$' } : name === 'seatId' ? { type: 'integer' } : { type: 'string' },
+        } as never);
+      }
+    }
+  }
   return addZodSchemas(doc);
 }
 

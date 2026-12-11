@@ -1,0 +1,92 @@
+{
+  "nav": {
+    "brand": "Concert Tickets", "main": "Main navigation", "events": "Concerts", "account": "My tickets", "organizer": "Organizer", "checkin": "Gate control", "finance": "Finance", "language": "Language", "logout": "Log out", "login": "Log in",
+    "roles": { "buyer": "buyer", "organizer": "organizer", "controller": "gate controller", "finance": "finance" }
+  },
+  "common": { "loading": "Loading…", "forbidden": "This section is not available for your role." },
+  "errors": {
+    "VALIDATION_ERROR": "Please check the highlighted fields.", "UNAUTHORIZED": "Please log in to continue.", "FORBIDDEN": "You are not allowed to do this.", "NOT_FOUND": "Not found.", "CONFLICT": "The data has changed — please reload.", "RATE_LIMITED": "Too many requests. Try again in a minute.",
+    "INVALID_CREDENTIALS": "Wrong e-mail or password.", "EMAIL_TAKEN": "This e-mail is already registered.", "IDEMPOTENCY_KEY_REUSED": "This request was already sent with different data.", "IDEMPOTENCY_IN_PROGRESS": "The previous request is still being processed.",
+    "EVENT_NOT_ON_SALE": "Sales for this event are closed.", "SALES_NOT_STARTED": "Sales have not started yet.", "SEATS_UNAVAILABLE": "Someone just took this seat. Please pick another one.", "SEAT_NOT_IN_ORDER": "This seat is not in your order.",
+    "ORDER_SEAT_LIMIT": "No more than 6 seats per order.", "PER_USER_LIMIT": "You reached the ticket limit for this event.", "GA_CAPACITY_EXCEEDED": "Not enough places left on the dance floor.", "HOLD_EXPIRED": "Your hold expired — the seats went back on sale.",
+    "ORDER_NOT_MODIFIABLE": "The order is being paid and cannot be changed.", "ORDER_EMPTY": "The order is empty.", "PROMO_NOT_FOUND": "No such promo code.", "PROMO_EXHAUSTED": "This promo code has been used up.", "PROMO_ALREADY_APPLIED": "A promo code is already applied.",
+    "QUEUE_REQUIRED": "This event uses a queue — please join it.", "QUEUE_NOT_ADMITTED": "It is not your turn yet.", "WAITLIST_NOT_SOLD_OUT": "Tickets are still available — no need for the waitlist.", "WAITLIST_ALREADY_JOINED": "You are already on the waitlist.",
+    "REFUND_NOT_ALLOWED": "A refund is not possible under the rules.", "REFUND_EXCEEDS_PAID": "The refund exceeds the amount paid.", "TICKET_NOT_VALID": "The ticket is not valid.", "TRANSFER_TOO_LATE": "Tickets can be transferred until one hour before the start.",
+    "TRANSFER_TO_SELF": "You cannot transfer a ticket to yourself.", "RECIPIENT_NOT_FOUND": "No user with this e-mail.", "EVENT_STATUS_CONFLICT": "Not possible in the event's current status.", "VENUE_LAYOUT_INVALID": "The venue layout is invalid.",
+    "WEBHOOK_SIGNATURE_INVALID": "Invalid signature.", "PAYMENT_PROVIDER_ERROR": "The payment service is temporarily unavailable. Please try again.", "INTERNAL_ERROR": "Something went wrong. Please try again.", "NETWORK_ERROR": "No connection to the server."
+  },
+  "auth": {
+    "loginTitle": "Log in", "registerTitle": "Sign up", "email": "E-mail", "password": "Password", "name": "Name", "invalidEmail": "Enter a valid e-mail.", "required": "Required.", "passwordMin": "At least 8 characters.",
+    "login": "Log in", "register": "Sign up", "noAccount": "No account yet?", "demoHint": "Demo: buyer1@tickets.local / Passw0rd! (see README)"
+  },
+  "search": {
+    "filters": "Filters", "query": "Search", "queryPlaceholder": "Artist or title", "city": "City", "category": "Genre", "any": "Any", "dateFrom": "From", "dateTo": "To", "priceMin": "Price from, ₴", "priceMax": "Price to, ₴", "onlyAvailable": "Only with free seats", "reset": "Reset",
+    "found": "{count, plural, one {# event found} other {# events found}} · {ms} ms", "sort": "Sort",
+    "sorts": { "date_asc": "Soonest first", "date_desc": "Latest first", "price_asc": "Cheapest first", "price_desc": "Most expensive first", "popular": "Popular" },
+    "nothing": "Nothing found. Try other filters.", "priceRange": "{min} – {max}", "pagination": "Pages", "page": "Page {page} of {pages}"
+  },
+  "categories": { "rock": "Rock", "pop": "Pop", "jazz": "Jazz", "classical": "Classical", "electronic": "Electronic", "hiphop": "Hip-hop", "folk": "Folk", "metal": "Metal" },
+  "eventStatus": { "draft": "Draft", "on_sale": "On sale", "sold_out": "Sold out", "rescheduled": "Rescheduled", "cancelled": "Cancelled", "finished": "Finished", "paid_out": "Paid out" },
+  "seatMap": {
+    "aria": "Seat map. Arrow keys move between seats, Enter selects, + and − zoom.", "help": "Click or Enter holds a seat; click again to release it. Mouse wheel or +/− zooms, drag to pan.", "legend": "Legend", "mine": "Yours", "selected": "Selected", "zoomIn": "Zoom in", "zoomOut": "Zoom out",
+    "seatLabel": "{zone}, row {row}, seat {seat}, {price} — {status}", "status": { "free": "free", "held": "on hold", "sold": "sold", "unavailable": "unavailable" }
+  },
+  "event": {
+    "rescheduled": "The event was rescheduled. For 14 days you can get the full ticket price back.", "cancelledBanner": "The event was cancelled. All buyers are refunded automatically, service fee included.", "salesStartIn": "Sales start in {time}", "loginToBuy": "Log in to buy tickets",
+    "pickSeats": "Pick seats on the map (up to {max} per order, at most {limit} per person). Seats are held for 10 minutes.", "queueOn": "A virtual queue is active for this event.",
+    "gaFree": "{count, plural, one {# place left} other {# places left}}", "quantity": "Quantity", "addGa": "Add", "yourOrder": "Your order", "waitlistOffer": "Waitlist offer", "holdLeft": "Seats held for {time}", "seatShort": "{zone}, row {row}, seat {seat}",
+    "subtotal": "Tickets", "discount": "Discount", "fee": "Service fee", "total": "Total", "promo": "Promo code", "apply": "Apply", "continuePayment": "Continue payment", "pay": "Pay {total}", "feeNote": "Service fee is 5% of the order, at least 20 ₴; refunded only if the event is cancelled."
+  },
+  "queue": {
+    "title": "Virtual queue", "explain": "Demand is very high, so buyers are let in by turns. Keep this page open.", "expired": "Your purchase window ended. You can join the queue again.", "join": "Join the queue",
+    "ahead": "{count, plural, =0 {You are next!} one {# person ahead of you} other {# people ahead of you}}", "eta": "{minutes, plural, one {About # minute} other {About # minutes}}"
+  },
+  "waitlist": {
+    "title": "Waitlist", "explain": "Sold out. Join the waitlist — when a seat frees up, we will offer it to you for 30 minutes.", "join": "Join the waitlist", "leave": "Leave the waitlist", "position": "Your place on the waitlist: {position}", "offer": "A seat is available for you! Pay within 30 minutes.", "openOffer": "Open the offer"
+  },
+  "order": {
+    "waitingConfirmation": "Waiting for the payment service to confirm…", "backToPayment": "Back to payment", "paidText": "Paid! Your QR tickets are in your account and your mailbox.", "toTickets": "Go to my tickets", "backToEvent": "Back to seat selection",
+    "items": "{count, plural, one {# ticket} other {# tickets}}", "row": "row", "seat": "seat", "fee": "Service fee", "total": "Total", "paid": "Paid", "refunded": "Refunded", "history": "Order history",
+    "events": { "hold_started": "Seats held", "seats_held": "Seats added", "seat_removed": "Seat removed", "promo_applied": "Promo code applied", "checkout": "Went to payment", "payment_succeeded": "Payment succeeded", "payment_failed": "Payment declined", "tickets_issued": "Tickets issued", "expired": "Hold expired", "refund_requested": "Refund requested", "refund_completed": "Money returned", "ticket_refunded": "Ticket refunded", "ticket_transferred": "Ticket transferred", "checked_in": "Entered the venue", "waitlist_offer": "Waitlist offer" }
+  },
+  "orderStatus": { "holding": "Seats on hold", "awaiting_payment": "Awaiting payment", "paid": "Paid", "expired": "Expired", "partially_refunded": "Partially refunded", "refunded": "Refunded" },
+  "tickets": {
+    "title": "My tickets", "showAll": "Show inactive", "count": "{count, plural, one {# ticket} other {# tickets}}", "none": "No tickets yet.", "orders": "My orders", "seat": "{zone}, row {row}, seat {seat}", "qrLabel": "QR code of ticket {id}",
+    "eventCancelled": "Event cancelled", "eventRescheduled": "Rescheduled", "received": "Received as a gift", "checkedIn": "Entered: {at}", "refund": "Refund", "transfer": "Transfer", "cancel": "Cancel", "refundConfirm": "You will get {amount} back. Confirm?", "confirmRefund": "Yes, refund",
+    "policy": { "full_with_fee": "Event cancelled: everything is refunded, service fee included.", "rescheduled_full_price": "Event rescheduled: full ticket price, without the service fee.", "full_price": "More than 7 days before: full ticket price, without the service fee.", "half_price": "7 to 2 days before: 50% of the ticket price.", "none": "" },
+    "noRefund": { "TOO_LATE": "Refunds are possible until 2 days before the event.", "EVENT_PASSED": "The event has already taken place.", "NOT_REFUNDABLE_STATUS": "Refunds are not available for this event.", "RECEIVED_TICKET": "A received ticket cannot be refunded — only by the buyer.", "TICKET_NOT_VALID": "The ticket is not valid." },
+    "recipientEmail": "Recipient's e-mail", "invalidEmail": "Enter a valid e-mail.", "transferNote": "After the transfer the old QR code stops working and the recipient sees a new ticket in their account."
+  },
+  "ticketStatus": { "valid": "Valid", "transferred": "Transferred", "refunded": "Refunded", "cancelled": "Cancelled" },
+  "organizer": {
+    "title": "Organizer dashboard", "newVenue": "New venue", "newEvent": "New event", "events": "My events", "noEvents": "No events yet.", "event": "Event", "date": "Date", "status": "Status", "sold": "Sold", "venues": "Venues",
+    "places": "{count, plural, one {# place} other {# places}}", "payouts": "Payouts", "noPayouts": "No payouts yet.", "payoutBreakdown": "sales {sales} − refunds {refunds} − commission {commission}"
+  },
+  "venue": {
+    "title": "New venue", "explain": "Describe the venue layout as JSON: zones with rows (coordinates, seat count, step, gaps) or a dance floor with capacity. Up to 20,000 places.", "templateSmall": "Template: club", "templateArena": "Template: 10,000 arena", "layout": "Layout (JSON)", "check": "Check",
+    "badJson": "Invalid JSON.", "valid": "The layout is valid.", "capacity": "{count, plural, one {# place in total} other {# places in total}}", "create": "Create venue"
+  },
+  "newEvent": {
+    "title": "New event", "venue": "Venue", "name": "Title", "description": "Description", "category": "Genre", "startsAt": "Starts at", "salesStartAt": "Sales start", "perUserLimit": "Per-person limit", "queueThreshold": "Queue threshold", "queueCapacity": "Buying at once",
+    "prices": "Prices by zone", "create": "Create draft", "draftNote": "The event is created as a draft; publish it on the event page."
+  },
+  "stats": { "title": "Statistics", "fill": "Fill rate", "held": "On hold", "blocked": "Blocked", "revenue": "Revenue", "funnel": "Queue funnel", "funnelText": "Joined: {joined} → admitted: {admitted} → reached payment: {paid}", "byZone": "By zone", "byHour": "Sales by hour", "took": "Report in {ms} ms" },
+  "seatEditor": { "title": "Seats: prices and blocking", "selected": "{count, plural, =0 {Nothing selected} one {# seat selected} other {# seats selected}}", "price": "Price, ₴", "setPrice": "Set price", "block": "Block", "unblock": "Unblock", "clear": "Clear selection", "note": "Sold and held seats are not changed." },
+  "promo": { "title": "Promo codes", "uses": "{used} / {max}", "code": "Code", "kind": "Type", "percent": "Percent", "fixed": "Fixed amount", "maxUses": "Max uses", "create": "Create promo code" },
+  "manage": {
+    "back": "Back to my events", "publish": "Publish", "publicPage": "Public page", "cancellation": "Cancellation: refunds", "refundedOf": "Refunded {done} of {total}", "completed": "completed", "running": "in progress", "actions": "Actions", "reschedule": "Move to", "save": "Save",
+    "addController": "Assign gate controller (e-mail)", "add": "Add", "controllerAdded": "Controller assigned.", "cancelEvent": "Cancel event", "cancelWarning": "Sales and transfers stop immediately and every buyer is refunded, service fee included. This cannot be undone.", "cancelConfirm": "Yes, cancel", "keep": "No"
+  },
+  "checkin": {
+    "title": "Gate control", "event": "Event", "gate": "Gate #", "noEvents": "You have no assigned events.", "counter": "{done} of {total} entered", "cameraOn": "Turn camera on", "cameraOff": "Turn camera off", "noDetector": "This browser cannot read QR codes — enter the code manually.", "noCamera": "No camera access.",
+    "manual": "Ticket code", "check": "Check", "row": "row", "seat": "seat", "usedAt": "Already entered at {at}, gate {gate}"
+  },
+  "checkinResult": { "ADMITTED": "Welcome in", "ALREADY_USED": "Already used", "TRANSFERRED": "Ticket transferred — code void", "WRONG_EVENT": "Ticket for another event", "REFUNDED": "Ticket refunded", "CANCELLED": "Event cancelled", "INVALID_CODE": "Forged code", "NOT_FOUND": "Ticket not found" },
+  "finance": {
+    "title": "Finance", "report": "Report for a period", "from": "From", "to": "To", "took": "Report in {ms} ms",
+    "totals": { "ticketSales": "Ticket sales", "serviceFees": "Service fees", "refundsApproved": "Refunds (approved)", "refundsSettled": "Refunds (paid out)", "commission": "Commission", "payouts": "Payouts to organizers" },
+    "organizer": "Organizer", "refunds": "Refunds", "reconciliation": "Reconciliation", "ledgerOk": "Ledger is balanced", "ledgerBroken": "Ledger mismatch!", "entries": "Entries: {count}, sum: {sum}", "refundsPayable": "Refunds payable: {amount} ({pending} in progress)", "mismatches": "Balance mismatches: {count}",
+    "issues": "Mismatches with the payment service", "noIssues": "No mismatches.", "jobs": "Background jobs", "queueCounts": "waiting {waiting} · active {active} · delayed {delayed} · failed {failed}", "failed": "Failed jobs", "stuck": "Stuck operations", "none": "None.", "retry": "Retry",
+    "manualRefund": "Manual refund", "orderId": "Order ID", "amount": "Amount, ₴", "amountHint": "Empty — the whole remainder", "reason": "Reason", "refund": "Refund", "refundCreated": "Refund of {amount} created."
+  }
+}

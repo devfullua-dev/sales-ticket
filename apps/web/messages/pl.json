@@ -1,0 +1,92 @@
+{
+  "nav": {
+    "brand": "Bilety na koncerty", "main": "Nawigacja główna", "events": "Koncerty", "account": "Moje bilety", "organizer": "Organizator", "checkin": "Kontrola wejścia", "finance": "Finanse", "language": "Język", "logout": "Wyloguj", "login": "Zaloguj",
+    "roles": { "buyer": "kupujący", "organizer": "organizator", "controller": "kontroler", "finance": "finanse" }
+  },
+  "common": { "loading": "Ładowanie…", "forbidden": "Ta sekcja jest niedostępna dla Twojej roli." },
+  "errors": {
+    "VALIDATION_ERROR": "Sprawdź wypełnione pola.", "UNAUTHORIZED": "Zaloguj się, aby kontynuować.", "FORBIDDEN": "Brak uprawnień do tej operacji.", "NOT_FOUND": "Nie znaleziono.", "CONFLICT": "Dane się zmieniły — odśwież stronę.", "RATE_LIMITED": "Zbyt wiele żądań. Spróbuj za minutę.",
+    "INVALID_CREDENTIALS": "Nieprawidłowy e-mail lub hasło.", "EMAIL_TAKEN": "Ten e-mail jest już zarejestrowany.", "IDEMPOTENCY_KEY_REUSED": "To żądanie wysłano już z innymi danymi.", "IDEMPOTENCY_IN_PROGRESS": "Poprzednie żądanie jest jeszcze przetwarzane.",
+    "EVENT_NOT_ON_SALE": "Sprzedaż na to wydarzenie jest zamknięta.", "SALES_NOT_STARTED": "Sprzedaż jeszcze się nie rozpoczęła.", "SEATS_UNAVAILABLE": "Ktoś właśnie zajął to miejsce. Wybierz inne.", "SEAT_NOT_IN_ORDER": "Tego miejsca nie ma w Twoim zamówieniu.",
+    "ORDER_SEAT_LIMIT": "Maksymalnie 6 miejsc w jednym zamówieniu.", "PER_USER_LIMIT": "Osiągnięto limit biletów na to wydarzenie.", "GA_CAPACITY_EXCEEDED": "Na płycie nie ma już tylu miejsc.", "HOLD_EXPIRED": "Czas rezerwacji minął — miejsca wróciły do sprzedaży.",
+    "ORDER_NOT_MODIFIABLE": "Zamówienie jest opłacane i nie można go zmienić.", "ORDER_EMPTY": "Zamówienie jest puste.", "PROMO_NOT_FOUND": "Nie ma takiego kodu.", "PROMO_EXHAUSTED": "Kod promocyjny został wykorzystany.", "PROMO_ALREADY_APPLIED": "Kod promocyjny jest już zastosowany.",
+    "QUEUE_REQUIRED": "Na to wydarzenie obowiązuje kolejka — dołącz do niej.", "QUEUE_NOT_ADMITTED": "To jeszcze nie Twoja kolej.", "WAITLIST_NOT_SOLD_OUT": "Bilety są jeszcze dostępne — lista oczekujących nie jest potrzebna.", "WAITLIST_ALREADY_JOINED": "Jesteś już na liście oczekujących.",
+    "REFUND_NOT_ALLOWED": "Zwrot nie jest możliwy zgodnie z zasadami.", "REFUND_EXCEEDS_PAID": "Kwota zwrotu przekracza zapłaconą.", "TICKET_NOT_VALID": "Bilet jest nieważny.", "TRANSFER_TOO_LATE": "Bilet można przekazać najpóźniej godzinę przed rozpoczęciem.",
+    "TRANSFER_TO_SELF": "Nie można przekazać biletu sobie.", "RECIPIENT_NOT_FOUND": "Nie znaleziono użytkownika z tym e-mailem.", "EVENT_STATUS_CONFLICT": "Niedostępne w obecnym statusie wydarzenia.", "VENUE_LAYOUT_INVALID": "Plan sali jest nieprawidłowy.",
+    "WEBHOOK_SIGNATURE_INVALID": "Nieprawidłowy podpis.", "PAYMENT_PROVIDER_ERROR": "Serwis płatności jest chwilowo niedostępny. Spróbuj ponownie.", "INTERNAL_ERROR": "Coś poszło nie tak. Spróbuj ponownie.", "NETWORK_ERROR": "Brak połączenia z serwerem."
+  },
+  "auth": {
+    "loginTitle": "Logowanie", "registerTitle": "Rejestracja", "email": "E-mail", "password": "Hasło", "name": "Imię", "invalidEmail": "Podaj poprawny e-mail.", "required": "Pole wymagane.", "passwordMin": "Co najmniej 8 znaków.",
+    "login": "Zaloguj", "register": "Zarejestruj się", "noAccount": "Nie masz konta?", "demoHint": "Demo: buyer1@tickets.local / Passw0rd! (zob. README)"
+  },
+  "search": {
+    "filters": "Filtry", "query": "Szukaj", "queryPlaceholder": "Artysta lub tytuł", "city": "Miasto", "category": "Gatunek", "any": "Dowolny", "dateFrom": "Od", "dateTo": "Do", "priceMin": "Cena od, ₴", "priceMax": "Cena do, ₴", "onlyAvailable": "Tylko z wolnymi miejscami", "reset": "Wyczyść",
+    "found": "{count, plural, one {Znaleziono # wydarzenie} few {Znaleziono # wydarzenia} many {Znaleziono # wydarzeń} other {Znaleziono # wydarzenia}} · {ms} ms", "sort": "Sortowanie",
+    "sorts": { "date_asc": "Najbliższe", "date_desc": "Najpóźniejsze", "price_asc": "Najtańsze", "price_desc": "Najdroższe", "popular": "Popularne" },
+    "nothing": "Nic nie znaleziono. Zmień filtry.", "priceRange": "{min} – {max}", "pagination": "Strony", "page": "Strona {page} z {pages}"
+  },
+  "categories": { "rock": "Rock", "pop": "Pop", "jazz": "Jazz", "classical": "Klasyka", "electronic": "Elektronika", "hiphop": "Hip-hop", "folk": "Folk", "metal": "Metal" },
+  "eventStatus": { "draft": "Szkic", "on_sale": "W sprzedaży", "sold_out": "Wyprzedane", "rescheduled": "Przełożone", "cancelled": "Odwołane", "finished": "Zakończone", "paid_out": "Rozliczone" },
+  "seatMap": {
+    "aria": "Plan sali. Strzałki — przejście między miejscami, Enter — wybór, + i − — skala.", "help": "Kliknięcie lub Enter rezerwuje miejsce; ponowne kliknięcie je zwalnia. Kółko myszy lub +/− — skala, przeciąganie — przesuwanie.", "legend": "Legenda", "mine": "Twoje", "selected": "Wybrane", "zoomIn": "Powiększ", "zoomOut": "Pomniejsz",
+    "seatLabel": "{zone}, rząd {row}, miejsce {seat}, {price} — {status}", "status": { "free": "wolne", "held": "zarezerwowane", "sold": "sprzedane", "unavailable": "niedostępne" }
+  },
+  "event": {
+    "rescheduled": "Wydarzenie przełożono. Przez 14 dni można odzyskać pełną cenę biletu.", "cancelledBanner": "Wydarzenie odwołano. Wszyscy kupujący otrzymają automatycznie zwrot, łącznie z opłatą serwisową.", "salesStartIn": "Sprzedaż rozpocznie się za {time}", "loginToBuy": "Zaloguj się, aby kupić bilety",
+    "pickSeats": "Wybierz miejsca na planie (do {max} w zamówieniu, maksymalnie {limit} na osobę). Miejsca są rezerwowane na 10 minut.", "queueOn": "Na to wydarzenie obowiązuje wirtualna kolejka.",
+    "gaFree": "{count, plural, one {Zostało # miejsce} few {Zostały # miejsca} many {Zostało # miejsc} other {Zostało # miejsca}}", "quantity": "Liczba", "addGa": "Dodaj", "yourOrder": "Twoje zamówienie", "waitlistOffer": "Oferta z listy oczekujących", "holdLeft": "Miejsca zarezerwowane jeszcze {time}", "seatShort": "{zone}, rząd {row}, miejsce {seat}",
+    "subtotal": "Bilety", "discount": "Rabat", "fee": "Opłata serwisowa", "total": "Do zapłaty", "promo": "Kod promocyjny", "apply": "Zastosuj", "continuePayment": "Kontynuuj płatność", "pay": "Zapłać {total}", "feeNote": "Opłata serwisowa to 5% kwoty, minimum 20 ₴; zwracana tylko przy odwołaniu wydarzenia."
+  },
+  "queue": {
+    "title": "Wirtualna kolejka", "explain": "Popyt jest bardzo duży, więc wpuszczamy kupujących po kolei. Nie zamykaj tej strony.", "expired": "Twój czas na zakup minął. Możesz ponownie dołączyć do kolejki.", "join": "Dołącz do kolejki",
+    "ahead": "{count, plural, =0 {Jesteś następny!} one {Przed Tobą # osoba} few {Przed Tobą # osoby} many {Przed Tobą # osób} other {Przed Tobą # osoby}}", "eta": "{minutes, plural, one {Około # minuta} few {Około # minuty} many {Około # minut} other {Około # minuty}}"
+  },
+  "waitlist": {
+    "title": "Lista oczekujących", "explain": "Wyprzedane. Dołącz do listy — gdy zwolni się miejsce, zaproponujemy je Tobie na 30 minut.", "join": "Dołącz do listy", "leave": "Opuść listę", "position": "Twoje miejsce na liście: {position}", "offer": "Zwolniło się miejsce dla Ciebie! Zapłać w ciągu 30 minut.", "openOffer": "Otwórz ofertę"
+  },
+  "order": {
+    "waitingConfirmation": "Czekamy na potwierdzenie płatności…", "backToPayment": "Wróć do płatności", "paidText": "Opłacone! Bilety z kodami QR są na Twoim koncie i w skrzynce pocztowej.", "toTickets": "Do moich biletów", "backToEvent": "Wróć do wyboru miejsc",
+    "items": "{count, plural, one {# bilet} few {# bilety} many {# biletów} other {# biletu}}", "row": "rząd", "seat": "miejsce", "fee": "Opłata serwisowa", "total": "Razem", "paid": "Zapłacono", "refunded": "Zwrócono", "history": "Historia zamówienia",
+    "events": { "hold_started": "Miejsca zarezerwowane", "seats_held": "Dodano miejsca", "seat_removed": "Usunięto miejsce", "promo_applied": "Zastosowano kod", "checkout": "Przejście do płatności", "payment_succeeded": "Płatność udana", "payment_failed": "Płatność odrzucona", "tickets_issued": "Wystawiono bilety", "expired": "Rezerwacja wygasła", "refund_requested": "Wniosek o zwrot", "refund_completed": "Pieniądze zwrócone", "ticket_refunded": "Bilet zwrócony", "ticket_transferred": "Bilet przekazany", "checked_in": "Wejście na wydarzenie", "waitlist_offer": "Oferta z listy oczekujących" }
+  },
+  "orderStatus": { "holding": "Miejsca zarezerwowane", "awaiting_payment": "Oczekuje na płatność", "paid": "Opłacone", "expired": "Wygasłe", "partially_refunded": "Częściowo zwrócone", "refunded": "Zwrócone" },
+  "tickets": {
+    "title": "Moje bilety", "showAll": "Pokaż nieaktywne", "count": "{count, plural, one {# bilet} few {# bilety} many {# biletów} other {# biletu}}", "none": "Nie masz jeszcze biletów.", "orders": "Moje zamówienia", "seat": "{zone}, rząd {row}, miejsce {seat}", "qrLabel": "Kod QR biletu {id}",
+    "eventCancelled": "Wydarzenie odwołane", "eventRescheduled": "Przełożone", "received": "Otrzymany w prezencie", "checkedIn": "Wejście: {at}", "refund": "Zwróć", "transfer": "Przekaż", "cancel": "Anuluj", "refundConfirm": "Otrzymasz zwrot {amount}. Potwierdzić?", "confirmRefund": "Tak, zwróć",
+    "policy": { "full_with_fee": "Wydarzenie odwołane: zwracamy wszystko, łącznie z opłatą serwisową.", "rescheduled_full_price": "Wydarzenie przełożone: pełna cena biletu bez opłaty serwisowej.", "full_price": "Ponad 7 dni przed: pełna cena biletu bez opłaty serwisowej.", "half_price": "Od 7 do 2 dni przed: 50% ceny biletu.", "none": "" },
+    "noRefund": { "TOO_LATE": "Zwrot możliwy najpóźniej 2 dni przed wydarzeniem.", "EVENT_PASSED": "Wydarzenie już się odbyło.", "NOT_REFUNDABLE_STATUS": "Zwrot dla tego wydarzenia jest niedostępny.", "RECEIVED_TICKET": "Otrzymanego biletu nie można zwrócić — tylko kupujący.", "TICKET_NOT_VALID": "Bilet jest nieważny." },
+    "recipientEmail": "E-mail odbiorcy", "invalidEmail": "Podaj poprawny e-mail.", "transferNote": "Po przekazaniu stary kod QR przestanie działać, a odbiorca zobaczy nowy bilet na swoim koncie."
+  },
+  "ticketStatus": { "valid": "Ważny", "transferred": "Przekazany", "refunded": "Zwrócony", "cancelled": "Anulowany" },
+  "organizer": {
+    "title": "Panel organizatora", "newVenue": "Nowa sala", "newEvent": "Nowe wydarzenie", "events": "Moje wydarzenia", "noEvents": "Brak wydarzeń.", "event": "Wydarzenie", "date": "Data", "status": "Status", "sold": "Sprzedano", "venues": "Sale",
+    "places": "{count, plural, one {# miejsce} few {# miejsca} many {# miejsc} other {# miejsca}}", "payouts": "Wypłaty", "noPayouts": "Brak wypłat.", "payoutBreakdown": "sprzedaż {sales} − zwroty {refunds} − prowizja {commission}"
+  },
+  "venue": {
+    "title": "Nowa sala", "explain": "Opisz plan sali w formacie JSON: strefy z rzędami (współrzędne, liczba miejsc, krok, luki) lub płyta z pojemnością. Do 20 000 miejsc.", "templateSmall": "Szablon: klub", "templateArena": "Szablon: arena 10 000", "layout": "Plan (JSON)", "check": "Sprawdzenie",
+    "badJson": "Nieprawidłowy JSON.", "valid": "Plan jest poprawny.", "capacity": "{count, plural, one {Razem # miejsce} few {Razem # miejsca} many {Razem # miejsc} other {Razem # miejsca}}", "create": "Utwórz salę"
+  },
+  "newEvent": {
+    "title": "Nowe wydarzenie", "venue": "Sala", "name": "Tytuł", "description": "Opis", "category": "Gatunek", "startsAt": "Początek", "salesStartAt": "Start sprzedaży", "perUserLimit": "Limit na osobę", "queueThreshold": "Próg kolejki", "queueCapacity": "Jednocześnie w sprzedaży",
+    "prices": "Ceny według stref", "create": "Utwórz szkic", "draftNote": "Wydarzenie powstaje jako szkic; opublikuj je na stronie wydarzenia."
+  },
+  "stats": { "title": "Statystyki", "fill": "Zapełnienie", "held": "Zarezerwowane", "blocked": "Zablokowane", "revenue": "Przychód", "funnel": "Lejek kolejki", "funnelText": "W kolejce: {joined} → wpuszczeni: {admitted} → doszli do płatności: {paid}", "byZone": "Według stref", "byHour": "Sprzedaż według godzin", "took": "Raport w {ms} ms" },
+  "seatEditor": { "title": "Miejsca: ceny i blokady", "selected": "{count, plural, =0 {Nic nie wybrano} one {Wybrano # miejsce} few {Wybrano # miejsca} many {Wybrano # miejsc} other {Wybrano # miejsca}}", "price": "Cena, ₴", "setPrice": "Ustaw cenę", "block": "Zablokuj", "unblock": "Odblokuj", "clear": "Wyczyść wybór", "note": "Sprzedane i zarezerwowane miejsca nie są zmieniane." },
+  "promo": { "title": "Kody promocyjne", "uses": "{used} / {max}", "code": "Kod", "kind": "Typ", "percent": "Procent", "fixed": "Stała kwota", "maxUses": "Limit użyć", "create": "Utwórz kod" },
+  "manage": {
+    "back": "Do moich wydarzeń", "publish": "Opublikuj", "publicPage": "Strona publiczna", "cancellation": "Odwołanie: zwroty", "refundedOf": "Zwrócono {done} z {total}", "completed": "zakończono", "running": "w toku", "actions": "Działania", "reschedule": "Przełóż na", "save": "Zapisz",
+    "addController": "Przypisz kontrolera (e-mail)", "add": "Dodaj", "controllerAdded": "Kontroler przypisany.", "cancelEvent": "Odwołaj wydarzenie", "cancelWarning": "Sprzedaż i przekazania zatrzymają się natychmiast, a wszyscy kupujący otrzymają zwrot z opłatą serwisową. Tego nie można cofnąć.", "cancelConfirm": "Tak, odwołaj", "keep": "Nie"
+  },
+  "checkin": {
+    "title": "Kontrola wejścia", "event": "Wydarzenie", "gate": "Wejście nr", "noEvents": "Nie masz przypisanych wydarzeń.", "counter": "Weszło {done} z {total}", "cameraOn": "Włącz kamerę", "cameraOff": "Wyłącz kamerę", "noDetector": "Przeglądarka nie odczytuje kodów QR — wpisz kod ręcznie.", "noCamera": "Brak dostępu do kamery.",
+    "manual": "Kod biletu", "check": "Sprawdź", "row": "rząd", "seat": "miejsce", "usedAt": "Już wszedł o {at}, wejście {gate}"
+  },
+  "checkinResult": { "ADMITTED": "Zapraszamy", "ALREADY_USED": "Już użyty", "TRANSFERRED": "Bilet przekazany — kod nieważny", "WRONG_EVENT": "Bilet na inne wydarzenie", "REFUNDED": "Bilet zwrócony", "CANCELLED": "Wydarzenie odwołane", "INVALID_CODE": "Podrobiony kod", "NOT_FOUND": "Nie znaleziono biletu" },
+  "finance": {
+    "title": "Finanse", "report": "Raport za okres", "from": "Od", "to": "Do", "took": "Raport w {ms} ms",
+    "totals": { "ticketSales": "Sprzedaż biletów", "serviceFees": "Opłaty serwisowe", "refundsApproved": "Zwroty (naliczone)", "refundsSettled": "Zwroty (wypłacone)", "commission": "Prowizja", "payouts": "Wypłaty dla organizatorów" },
+    "organizer": "Organizator", "refunds": "Zwroty", "reconciliation": "Uzgodnienie", "ledgerOk": "Księgowania się bilansują", "ledgerBroken": "Niezgodność księgowań!", "entries": "Księgowań: {count}, suma: {sum}", "refundsPayable": "Do zwrotu: {amount} ({pending} w toku)", "mismatches": "Niezgodności sald: {count}",
+    "issues": "Niezgodności z serwisem płatności", "noIssues": "Brak niezgodności.", "jobs": "Zadania w tle", "queueCounts": "czeka {waiting} · w toku {active} · odłożone {delayed} · błędy {failed}", "failed": "Zadania z błędem", "stuck": "Zawieszone operacje", "none": "Brak.", "retry": "Ponów",
+    "manualRefund": "Zwrot ręczny", "orderId": "ID zamówienia", "amount": "Kwota, ₴", "amountHint": "Puste — cała pozostała kwota", "reason": "Powód", "refund": "Zwróć", "refundCreated": "Utworzono zwrot {amount}."
+  }
+}

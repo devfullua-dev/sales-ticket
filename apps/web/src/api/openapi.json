@@ -589,7 +589,16 @@
     "/api/events/{id}": {
       "get": {
         "operationId": "EventsController_details",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -670,7 +679,16 @@
     "/api/events/{id}/seats": {
       "get": {
         "operationId": "EventsController_seats",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -751,7 +769,16 @@
     "/api/events/{id}/queue": {
       "post": {
         "operationId": "EventsController_joinQueue",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -835,7 +862,16 @@
       },
       "get": {
         "operationId": "EventsController_queueStatus",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -916,7 +952,16 @@
     "/api/events/{id}/waitlist": {
       "post": {
         "operationId": "EventsController_joinWaitlist",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "201": {
             "description": "OK",
@@ -1000,7 +1045,16 @@
       },
       "get": {
         "operationId": "EventsController_waitlist",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -1084,7 +1138,16 @@
       },
       "delete": {
         "operationId": "EventsController_leave",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -1171,6 +1234,14 @@
       "post": {
         "operationId": "OrdersController_hold",
         "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "Idempotency-Key",
             "in": "header",
@@ -1276,7 +1347,16 @@
     "/api/events/{id}/my-order": {
       "get": {
         "operationId": "OrdersController_current",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -1362,7 +1442,24 @@
     "/api/orders/{id}/seats/{seatId}": {
       "delete": {
         "operationId": "OrdersController_removeSeat",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "seatId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -1448,7 +1545,16 @@
     "/api/orders/{id}/promo": {
       "post": {
         "operationId": "OrdersController_promo",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -1545,6 +1651,14 @@
       "post": {
         "operationId": "OrdersController_checkout",
         "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "Idempotency-Key",
             "in": "header",
@@ -1736,7 +1850,16 @@
     "/api/orders/{id}": {
       "get": {
         "operationId": "OrdersController_one",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -1908,7 +2031,17 @@
     "/api/tickets/{id}": {
       "get": {
         "operationId": "TicketsController_one",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d+$"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -1995,6 +2128,15 @@
       "post": {
         "operationId": "TicketsController_refund",
         "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d+$"
+            }
+          },
           {
             "name": "Idempotency-Key",
             "in": "header",
@@ -2101,6 +2243,15 @@
       "post": {
         "operationId": "TicketsController_transfer",
         "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d+$"
+            }
+          },
           {
             "name": "Idempotency-Key",
             "in": "header",
@@ -2386,7 +2537,16 @@
     "/api/organizer/venues/{id}": {
       "get": {
         "operationId": "OrganizerController_venue",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -2675,7 +2835,16 @@
     "/api/organizer/events/{id}/publish": {
       "post": {
         "operationId": "OrganizerController_publish",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -2761,7 +2930,16 @@
     "/api/organizer/events/{id}/seat-prices": {
       "put": {
         "operationId": "OrganizerController_prices",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -2857,7 +3035,16 @@
     "/api/organizer/events/{id}/blocked-seats": {
       "put": {
         "operationId": "OrganizerController_block",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -2953,7 +3140,16 @@
     "/api/organizer/events/{id}/promo-codes": {
       "post": {
         "operationId": "OrganizerController_promo",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -3047,7 +3243,16 @@
       },
       "get": {
         "operationId": "OrganizerController_promos",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -3133,7 +3338,16 @@
     "/api/organizer/events/{id}/reschedule": {
       "post": {
         "operationId": "OrganizerController_reschedule",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -3229,7 +3443,16 @@
     "/api/organizer/events/{id}/cancel": {
       "post": {
         "operationId": "OrganizerController_cancel",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -3315,7 +3538,16 @@
     "/api/organizer/events/{id}/cancellation": {
       "get": {
         "operationId": "OrganizerController_cancellation",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -3401,7 +3633,16 @@
     "/api/organizer/events/{id}/controllers": {
       "post": {
         "operationId": "OrganizerController_addController",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -3497,7 +3738,16 @@
     "/api/organizer/events/{id}/stats": {
       "get": {
         "operationId": "OrganizerController_stats",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -3755,7 +4005,16 @@
     "/api/checkin/{id}": {
       "get": {
         "operationId": "CheckinController_stats",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -3839,7 +4098,16 @@
       },
       "post": {
         "operationId": "CheckinController_scan",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -4127,6 +4395,14 @@
       "post": {
         "operationId": "FinanceController_refund",
         "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "Idempotency-Key",
             "in": "header",
