@@ -32,7 +32,7 @@ pnpm build                     # shared → core → api/worker → web
 pnpm typecheck                 # tsc --noEmit у всіх пакетах
 pnpm lint                      # eslint
 pnpm test:unit                 # vitest без інфраструктури (shared, чисті функції)
-pnpm infra:up                  # postgres:55432 + redis:56379 + mailpit для тестів (docker-compose.test.yml)
+pnpm infra:up                  # тестові postgres:55433 + redis:56380 (docker-compose.test.yml, tmpfs)
 pnpm test:integration          # vitest на справжніх Postgres/Redis (потрібен infra:up)
 pnpm test:e2e                  # Playwright проти `docker compose up` (http://localhost:8080)
 pnpm db:migrate                # prisma migrate deploy (packages/core)

@@ -1,0 +1,20 @@
+# Infrastructure for integration tests run from the host (pnpm infra:up).
+name: tickets-test
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: tickets, POSTGRES_PASSWORD: tickets, POSTGRES_DB: tickets_test }
+    command: postgres -c max_connections=400 -c fsync=off -c synchronous_commit=off
+    ports: ["55433:5432"]
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tickets -d tickets_test"]
+      interval: 1s
+      retries: 30
+  redis:
+    image: redis:7-alpine
+    ports: ["56380:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 1s
+      retries: 30
