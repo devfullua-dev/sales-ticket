@@ -1,0 +1,609 @@
+// Source of truth for the whole system. Constraints Prisma cannot express
+// (partial unique indexes, CHECKs, ledger triggers) live in the migration SQL.
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  buyer
+  organizer
+  controller
+  finance
+}
+
+enum EventStatus {
+  draft
+  on_sale
+  sold_out
+  rescheduled
+  cancelled
+  finished
+  paid_out
+}
+
+enum OrderStatus {
+  holding
+  awaiting_payment
+  paid
+  expired
+  partially_refunded
+  refunded
+}
+
+enum SeatState {
+  free
+  sold
+  blocked
+}
+
+enum ZoneKind {
+  seated
+  ga
+}
+
+enum TicketStatus {
+  valid
+  transferred
+  refunded
+  cancelled
+}
+
+enum PaymentStatus {
+  pending
+  succeeded
+  failed
+}
+
+enum RefundStatus {
+  pending
+  succeeded
+  failed
+}
+
+enum RefundReason {
+  customer
+  event_cancelled
+  unfulfilled
+  duplicate_payment
+  manual
+}
+
+enum PromoKind {
+  percent
+  fixed
+}
+
+enum QueueStatus {
+  waiting
+  admitted
+  done
+  expired
+}
+
+enum WaitlistStatus {
+  waiting
+  offered
+  converted
+  expired
+  left
+}
+
+enum EmailStatus {
+  pending
+  sending
+  sent
+  failed
+}
+
+enum CancellationStatus {
+  running
+  completed
+}
+
+enum PayoutStatus {
+  completed
+}
+
+model User {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  name         String
+  role         Role     @default(buyer)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("users")
+}
+
+model Venue {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizerId String   @map("organizer_id") @db.Uuid
+  name        String
+  city        String
+  width       Int
+  height      Int
+  layout      Json
+  capacity    Int
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  events Event[]
+
+  @@index([organizerId])
+  @@map("venues")
+}
+
+model Event {
+  id             String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizerId    String      @map("organizer_id") @db.Uuid
+  venueId        String      @map("venue_id") @db.Uuid
+  title          String
+  description    String      @default("")
+  category       String
+  city           String
+  startsAt       DateTime    @map("starts_at") @db.Timestamptz(3)
+  salesStartAt   DateTime    @map("sales_start_at") @db.Timestamptz(3)
+  status         EventStatus @default(draft)
+  perUserLimit   Int         @default(6) @map("per_user_limit")
+  queueThreshold Int         @default(500) @map("queue_threshold")
+  queueCapacity  Int         @default(200) @map("queue_capacity")
+  queueEngaged   Boolean     @default(false) @map("queue_engaged")
+  minPrice       Int         @default(0) @map("min_price")
+  maxPrice       Int         @default(0) @map("max_price")
+  capacity       Int         @default(0)
+  soldCount      Int         @default(0) @map("sold_count")
+  rescheduledAt  DateTime?   @map("rescheduled_at") @db.Timestamptz(3)
+  cancelledAt    DateTime?   @map("cancelled_at") @db.Timestamptz(3)
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  venue       Venue             @relation(fields: [venueId], references: [id])
+  zones       EventZone[]
+  seats       EventSeat[]
+  orders      Order[]
+  promoCodes  PromoCode[]
+  controllers EventController[]
+
+  @@index([status, startsAt])
+  @@index([organizerId, startsAt])
+  @@index([city, startsAt])
+  @@map("events")
+}
+
+model EventController {
+  eventId String @map("event_id") @db.Uuid
+  userId  String @map("user_id") @db.Uuid
+  event   Event  @relation(fields: [eventId], references: [id])
+
+  @@id([eventId, userId])
+  @@index([userId])
+  @@map("event_controllers")
+}
+
+model EventZone {
+  id       String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  eventId  String   @map("event_id") @db.Uuid
+  key      String
+  name     String
+  kind     ZoneKind
+  color    String
+  price    Int
+  capacity Int
+  rect     Json?
+  event    Event    @relation(fields: [eventId], references: [id])
+
+  @@unique([eventId, key])
+  @@map("event_zones")
+}
+
+/// One sellable place. Dance-floor (GA) capacity is materialised as anonymous slots,
+/// so the same row-locking protects seats and GA capacity.
+model EventSeat {
+  id                  BigInt    @id @default(autoincrement())
+  eventId             String    @map("event_id") @db.Uuid
+  zoneKey             String    @map("zone_key")
+  kind                ZoneKind
+  rowLabel            String?   @map("row_label")
+  number              Int?
+  x                   Int?
+  y                   Int?
+  price               Int
+  state               SeatState @default(free)
+  holdOrderId         String?   @map("hold_order_id") @db.Uuid
+  holdExpiresAt       DateTime? @map("hold_expires_at") @db.Timestamptz(3)
+  reservedForWaitlist Boolean   @default(false) @map("reserved_for_waitlist")
+  event               Event     @relation(fields: [eventId], references: [id])
+
+  @@index([eventId, id])
+  @@index([holdOrderId])
+  @@map("event_seats")
+}
+
+model Order {
+  id              String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId          String      @map("user_id") @db.Uuid
+  eventId         String      @map("event_id") @db.Uuid
+  status          OrderStatus @default(holding)
+  holdExpiresAt   DateTime    @map("hold_expires_at") @db.Timestamptz(3)
+  promoCodeId     String?     @map("promo_code_id") @db.Uuid
+  subtotal        Int         @default(0)
+  discount        Int         @default(0)
+  serviceFee      Int         @default(0) @map("service_fee")
+  total           Int         @default(0)
+  paidAmount      Int         @default(0) @map("paid_amount")
+  refundedAmount  Int         @default(0) @map("refunded_amount")
+  fromQueue       Boolean     @default(false) @map("from_queue")
+  waitlistEntryId BigInt?     @map("waitlist_entry_id")
+  createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  paidAt          DateTime?   @map("paid_at") @db.Timestamptz(3)
+  closedAt        DateTime?   @map("closed_at") @db.Timestamptz(3)
+
+  event    Event          @relation(fields: [eventId], references: [id])
+  items    OrderItem[]
+  tickets  Ticket[]
+  payments Payment[]
+  refunds  Refund[]
+  history  OrderHistory[]
+
+  @@index([userId, eventId])
+  @@index([eventId, status])
+  @@index([status, holdExpiresAt])
+  @@index([promoCodeId, status])
+  @@map("orders")
+}
+
+model OrderItem {
+  id          BigInt @id @default(autoincrement())
+  orderId     String @map("order_id") @db.Uuid
+  eventSeatId BigInt @map("event_seat_id")
+  price       Int
+  discount    Int    @default(0)
+  fee         Int    @default(0)
+  order       Order  @relation(fields: [orderId], references: [id])
+
+  @@unique([orderId, eventSeatId])
+  @@index([eventSeatId])
+  @@map("order_items")
+}
+
+model Ticket {
+  id               BigInt       @id @default(autoincrement())
+  orderId          String       @map("order_id") @db.Uuid
+  eventId          String       @map("event_id") @db.Uuid
+  eventSeatId      BigInt       @map("event_seat_id")
+  ownerId          String       @map("owner_id") @db.Uuid
+  status           TicketStatus @default(valid)
+  nonce            String
+  paidPrice        Int          @map("paid_price")
+  fee              Int
+  previousTicketId BigInt?      @map("previous_ticket_id")
+  refundId         String?      @map("refund_id") @db.Uuid
+  checkedInAt      DateTime?    @map("checked_in_at") @db.Timestamptz(3)
+  checkedInGate    String?      @map("checked_in_gate")
+  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  order            Order        @relation(fields: [orderId], references: [id])
+
+  @@index([ownerId, createdAt])
+  @@index([eventId, status])
+  @@index([orderId])
+  @@index([createdAt])
+  @@map("tickets")
+}
+
+model Payment {
+  id                String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderId           String        @map("order_id") @db.Uuid
+  providerPaymentId String?       @unique @map("provider_payment_id")
+  amount            Int
+  status            PaymentStatus @default(pending)
+  payUrl            String?       @map("pay_url")
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  processedAt       DateTime?     @map("processed_at") @db.Timestamptz(3)
+  order             Order         @relation(fields: [orderId], references: [id])
+
+  @@index([orderId])
+  @@index([status, createdAt])
+  @@map("payments")
+}
+
+model Refund {
+  id               String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderId          String       @map("order_id") @db.Uuid
+  paymentId        String       @map("payment_id") @db.Uuid
+  eventId          String       @map("event_id") @db.Uuid
+  amount           Int
+  ticketPart       Int          @map("ticket_part")
+  feePart          Int          @map("fee_part")
+  reason           RefundReason
+  note             String?
+  status           RefundStatus @default(pending)
+  providerRefundId String?      @map("provider_refund_id")
+  attempts         Int          @default(0)
+  lastError        String?      @map("last_error")
+  createdById      String?      @map("created_by_id") @db.Uuid
+  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  completedAt      DateTime?    @map("completed_at") @db.Timestamptz(3)
+  order            Order        @relation(fields: [orderId], references: [id])
+
+  @@index([orderId])
+  @@index([status, updatedAt])
+  @@index([eventId, reason])
+  @@map("refunds")
+}
+
+model PromoCode {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  eventId   String    @map("event_id") @db.Uuid
+  code      String
+  kind      PromoKind
+  value     Int
+  maxUses   Int       @map("max_uses")
+  usedCount Int       @default(0) @map("used_count")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  event     Event     @relation(fields: [eventId], references: [id])
+
+  @@unique([eventId, code])
+  @@map("promo_codes")
+}
+
+model OrderHistory {
+  id        BigInt   @id @default(autoincrement())
+  orderId   String   @map("order_id") @db.Uuid
+  ticketId  BigInt?  @map("ticket_id")
+  kind      String
+  actorId   String?  @map("actor_id") @db.Uuid
+  actorRole String   @map("actor_role")
+  data      Json     @default("{}")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  order     Order    @relation(fields: [orderId], references: [id])
+
+  @@index([orderId, id])
+  @@map("order_history")
+}
+
+model LedgerAccount {
+  id          Int      @id @default(autoincrement())
+  code        String   @unique
+  kind        String
+  organizerId String?  @map("organizer_id") @db.Uuid
+  balance     BigInt   @default(0)
+
+  @@map("ledger_accounts")
+}
+
+model LedgerTransaction {
+  id             BigInt   @id @default(autoincrement())
+  kind           String
+  idempotencyKey String   @unique @map("idempotency_key")
+  orderId        String?  @map("order_id") @db.Uuid
+  refundId       String?  @map("refund_id") @db.Uuid
+  eventId        String?  @map("event_id") @db.Uuid
+  organizerId    String?  @map("organizer_id") @db.Uuid
+  memo           String?
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  entries LedgerEntry[]
+
+  @@index([eventId, kind])
+  @@index([orderId])
+  @@index([createdAt])
+  @@map("ledger_transactions")
+}
+
+model LedgerEntry {
+  id            BigInt            @id @default(autoincrement())
+  transactionId BigInt            @map("transaction_id")
+  accountId     Int               @map("account_id")
+  amount        BigInt
+  kind          String
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  transaction   LedgerTransaction @relation(fields: [transactionId], references: [id])
+
+  @@index([transactionId])
+  @@index([accountId])
+  @@map("ledger_entries")
+}
+
+/// Pre-aggregated daily turnover per account and transaction kind (maintained by trigger) — fast reports.
+model LedgerDaily {
+  day       DateTime @db.Date
+  accountId Int      @map("account_id")
+  kind      String
+  amount    BigInt   @default(0)
+
+  @@id([day, accountId, kind])
+  @@map("ledger_daily")
+}
+
+model IdempotencyKey {
+  scope        String
+  key          String
+  requestHash  String   @map("request_hash")
+  status       String
+  responseCode Int?     @map("response_code")
+  responseBody Json?    @map("response_body")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@id([scope, key])
+  @@map("idempotency_keys")
+}
+
+model WebhookEvent {
+  id              BigInt    @id @default(autoincrement())
+  providerEventId String    @unique @map("provider_event_id")
+  type            String
+  payload         Json
+  receivedAt      DateTime  @default(now()) @map("received_at") @db.Timestamptz(3)
+  processedAt     DateTime? @map("processed_at") @db.Timestamptz(3)
+
+  @@map("webhook_events")
+}
+
+model QueueEntry {
+  id            BigInt      @id @default(autoincrement())
+  eventId       String      @map("event_id") @db.Uuid
+  userId        String      @map("user_id") @db.Uuid
+  status        QueueStatus @default(waiting)
+  admittedAt    DateTime?   @map("admitted_at") @db.Timestamptz(3)
+  slotExpiresAt DateTime?   @map("slot_expires_at") @db.Timestamptz(3)
+  orderId       String?     @map("order_id") @db.Uuid
+  reachedPayment Boolean    @default(false) @map("reached_payment")
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([eventId, userId])
+  @@index([eventId, status, id])
+  @@map("queue_entries")
+}
+
+model WaitlistEntry {
+  id             BigInt         @id @default(autoincrement())
+  eventId        String         @map("event_id") @db.Uuid
+  userId         String         @map("user_id") @db.Uuid
+  status         WaitlistStatus @default(waiting)
+  offeredAt      DateTime?      @map("offered_at") @db.Timestamptz(3)
+  offerExpiresAt DateTime?      @map("offer_expires_at") @db.Timestamptz(3)
+  orderId        String?        @map("order_id") @db.Uuid
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([eventId, status, id])
+  @@index([userId])
+  @@map("waitlist_entries")
+}
+
+model Email {
+  id         String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  dedupKey   String      @unique @map("dedup_key")
+  to         String
+  subject    String
+  template   String
+  payload    Json
+  status     EmailStatus @default(pending)
+  attempts   Int         @default(0)
+  lastError  String?     @map("last_error")
+  messageId  String      @map("message_id")
+  lockedAt   DateTime?   @map("locked_at") @db.Timestamptz(3)
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  sentAt     DateTime?   @map("sent_at") @db.Timestamptz(3)
+
+  @@index([status, createdAt])
+  @@map("emails")
+}
+
+model SeatChange {
+  seq       BigInt   @id @default(autoincrement())
+  eventId   String   @map("event_id") @db.Uuid
+  payload   Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([eventId, seq])
+  @@map("seat_changes")
+}
+
+model Cancellation {
+  eventId     String             @id @map("event_id") @db.Uuid
+  status      CancellationStatus @default(running)
+  totalOrders Int                @default(0) @map("total_orders")
+  refundedCount Int              @default(0) @map("refunded_count")
+  requestedBy String             @map("requested_by") @db.Uuid
+  startedAt   DateTime           @default(now()) @map("started_at") @db.Timestamptz(3)
+  completedAt DateTime?          @map("completed_at") @db.Timestamptz(3)
+  heartbeatAt DateTime?          @map("heartbeat_at") @db.Timestamptz(3)
+
+  @@map("cancellations")
+}
+
+model Payout {
+  eventId     String       @id @map("event_id") @db.Uuid
+  organizerId String       @map("organizer_id") @db.Uuid
+  sales       Int
+  refunds     Int
+  commission  Int
+  amount      Int
+  status      PayoutStatus @default(completed)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([organizerId])
+  @@index([createdAt])
+  @@map("payouts")
+}
+
+/// Jobs that exhausted their retries. Persisted in Postgres so finance still sees them after Redis loss.
+model JobFailure {
+  id         BigInt    @id @default(autoincrement())
+  queue      String
+  jobName    String    @map("job_name")
+  jobId      String    @map("job_id")
+  data       Json
+  error      String
+  attempts   Int
+  failedAt   DateTime  @default(now()) @map("failed_at") @db.Timestamptz(3)
+  resolvedAt DateTime? @map("resolved_at") @db.Timestamptz(3)
+
+  @@index([resolvedAt, failedAt])
+  @@map("job_failures")
+}
+
+model ReconciliationIssue {
+  id             BigInt    @id @default(autoincrement())
+  kind           String
+  entityId       String    @map("entity_id")
+  localStatus    String    @map("local_status")
+  providerStatus String    @map("provider_status")
+  detail         String?
+  detectedAt     DateTime  @default(now()) @map("detected_at") @db.Timestamptz(3)
+  resolvedAt     DateTime? @map("resolved_at") @db.Timestamptz(3)
+
+  @@index([resolvedAt])
+  @@map("reconciliation_issues")
+}
+
+// ---------------- payment provider stub (its own "external" state) ----------------
+
+model StubPayment {
+  id             String   @id
+  merchantRef    String   @map("merchant_ref")
+  amount         Int
+  refundedAmount Int      @default(0) @map("refunded_amount")
+  status         String
+  callbackUrl    String   @map("callback_url")
+  returnUrl      String   @map("return_url")
+  idempotencyKey String   @unique @map("idempotency_key")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("paystub_payments")
+}
+
+model StubRefund {
+  id             String   @id
+  paymentId      String   @map("payment_id")
+  amount         Int
+  status         String
+  idempotencyKey String   @unique @map("idempotency_key")
+  callbackUrl    String   @map("callback_url")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([paymentId])
+  @@map("paystub_refunds")
+}
+
+/// Small key/value store: seed marker, reconciliation cursors.
+model SystemState {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("system_state")
+}
