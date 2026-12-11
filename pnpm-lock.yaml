@@ -230,6 +230,12 @@ importers:
       '@socket.io/redis-adapter':
         specifier: ^8.3.0
         version: 8.3.0(socket.io-adapter@2.5.9(supports-color@7.2.0))(supports-color@7.2.0)
+      '@tickets/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@tickets/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       bullmq:
         specifier: ^5.81.6
         version: 5.81.6(supports-color@7.2.0)
@@ -282,6 +288,9 @@ importers:
       '@tanstack/react-query':
         specifier: ^5.108.7
         version: 5.108.7(@types/react@19.3.3)(react@19.3.1)
+      '@tickets/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       next:
         specifier: ^15.5.29
         version: 15.5.29(@playwright/test@1.65.2)(@types/node@22.20.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -349,6 +358,12 @@ importers:
       '@socket.io/redis-emitter':
         specifier: ^5.1.0
         version: 5.1.0(supports-color@7.2.0)
+      '@tickets/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@tickets/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       bullmq:
         specifier: ^5.81.6
         version: 5.81.6(supports-color@7.2.0)

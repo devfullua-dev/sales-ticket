@@ -14,6 +14,7 @@
   "dependencies": {
     "@hookform/resolvers": "^7.0.13",
     "@tanstack/react-query": "^5.108.7",
+    "@tickets/shared": "workspace:*",
     "next": "^15.5.29",
     "next-intl": "^4.17.2",
     "openapi-fetch": "^0.17.0",
