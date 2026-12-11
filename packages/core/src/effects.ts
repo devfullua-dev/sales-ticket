@@ -60,3 +60,14 @@ export class Effects {
 export interface EffectSink {
   dispatch(effects: Effects): Promise<void>;
 }
+
+/** Retry policy per queue (BullMQ JobsOptions shape). Completed jobs are removed so a deterministic id can be reused. */
+export const JOB_DEFAULTS: Record<QueueName, { attempts: number; backoff: { type: 'exponential' | 'fixed'; delay: number }; removeOnComplete: true; removeOnFail: { count: number } }> = {
+  orders: { attempts: 10, backoff: { type: 'exponential', delay: 1000 }, removeOnComplete: true, removeOnFail: { count: 5000 } },
+  waitlist: { attempts: 10, backoff: { type: 'exponential', delay: 1000 }, removeOnComplete: true, removeOnFail: { count: 5000 } },
+  cancellation: { attempts: 1000, backoff: { type: 'fixed', delay: 5000 }, removeOnComplete: true, removeOnFail: { count: 5000 } },
+  refunds: { attempts: 12, backoff: { type: 'exponential', delay: 2000 }, removeOnComplete: true, removeOnFail: { count: 5000 } },
+  payouts: { attempts: 10, backoff: { type: 'exponential', delay: 5000 }, removeOnComplete: true, removeOnFail: { count: 5000 } },
+  emails: { attempts: 8, backoff: { type: 'exponential', delay: 2000 }, removeOnComplete: true, removeOnFail: { count: 5000 } },
+  maintenance: { attempts: 3, backoff: { type: 'fixed', delay: 5000 }, removeOnComplete: true, removeOnFail: { count: 5000 } },
+};

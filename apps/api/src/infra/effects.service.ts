@@ -1,19 +1,10 @@
 import { Injectable, Logger, type OnModuleDestroy } from '@nestjs/common';
-import { Queue, type JobsOptions } from 'bullmq';
+import { Queue } from 'bullmq';
 import { Redis } from 'ioredis';
 import type { Server } from 'socket.io';
-import { Effects, type EffectSink, loadConfig, QUEUES, type QueueName, ProviderClient, ProviderLimiter } from '@tickets/core';
+import { Effects, type EffectSink, JOB_DEFAULTS, loadConfig, QUEUES, type QueueName, ProviderClient, ProviderLimiter } from '@tickets/core';
 import { rooms, WS } from '@tickets/shared';
 
-export const JOB_DEFAULTS: Record<QueueName, JobsOptions> = {
-  orders: { attempts: 10, backoff: { type: 'exponential', delay: 1000 } },
-  waitlist: { attempts: 10, backoff: { type: 'exponential', delay: 1000 } },
-  cancellation: { attempts: 1000, backoff: { type: 'fixed', delay: 5000 } },
-  refunds: { attempts: 12, backoff: { type: 'exponential', delay: 2000 } },
-  payouts: { attempts: 10, backoff: { type: 'exponential', delay: 5000 } },
-  emails: { attempts: 8, backoff: { type: 'exponential', delay: 2000 } },
-  maintenance: { attempts: 3, backoff: { type: 'fixed', delay: 5000 } },
-};
 
 /** Lazily-connected Redis handles shared by queues, the socket adapter and the provider limiter. */
 @Injectable()
@@ -63,7 +54,7 @@ export class EffectsService implements EffectSink, OnModuleDestroy {
   queue(name: QueueName): Queue {
     let q = this.queues.get(name);
     if (!q) {
-      q = new Queue(name, { connection: this.redis.get(), defaultJobOptions: { removeOnComplete: 1000, removeOnFail: 5000 } });
+      q = new Queue(name, { connection: this.redis.get(), defaultJobOptions: { removeOnComplete: true, removeOnFail: { count: 5000 } } });
       this.queues.set(name, q);
     }
     return q;
