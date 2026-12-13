@@ -64,7 +64,9 @@ jobs:
       - run: npm install -g pnpm@12.26.0
       - run: pnpm install --frozen-lockfile
       - run: cp .env.example .env && sed -i 's/^SEED_SCALE=.*/SEED_SCALE=small/' .env
-      - run: docker compose up --build -d --wait
+      - run: docker compose up --build -d
+      - name: Wait for the stack (migrate + seed run first)
+        run: for i in $(seq 1 180); do curl -fsS http://localhost:8080/api/health && exit 0; sleep 2; done; exit 1
       - run: pnpm --filter @tickets/web exec playwright install --with-deps chromium
       - run: pnpm test:e2e
       - if: failure()

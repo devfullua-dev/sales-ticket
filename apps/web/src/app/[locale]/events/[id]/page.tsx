@@ -10,7 +10,7 @@ import { Link, useRouter } from '@/i18n/navigation';
 import { useAuth } from '@/lib/auth';
 import { useDate, useMoney } from '@/lib/format';
 import { getSocket } from '@/lib/socket';
-import { syncServerTime, useCountdown } from '@/lib/time';
+import { serverNow, syncServerTime, useCountdown } from '@/lib/time';
 
 type Order = Schemas['OrderOut'];
 
@@ -47,10 +47,20 @@ export default function EventPage({ params }: { params: Promise<{ id: string }> 
       }
     },
   });
+  // Every buyer who opens seat selection of an event on sale stands in its queue (join is
+  // idempotent). While demand is below the threshold everybody is let in at once; above it the
+  // queue engages and the panel below takes over. Ended slots are re-joined only by the button.
+  const onSaleNow = !!details.data && ['on_sale', 'sold_out', 'rescheduled'].includes(details.data.status);
   const queue = useQuery({
     queryKey: ['queue', id],
-    enabled: ready && !!details.data?.queue.engaged,
-    queryFn: () => call(api.GET('/api/events/{id}/queue', { params: { path: { id } } })),
+    enabled: ready && (isBuyer ? onSaleNow : !!details.data?.queue.engaged),
+    queryFn: async () => {
+      const q = await call(api.GET('/api/events/{id}/queue', { params: { path: { id } } }));
+      if (isBuyer && q.status === 'none' && Date.parse(details.data!.salesStartAt) <= serverNow()) {
+        return call(api.POST('/api/events/{id}/queue', { params: { path: { id } } }));
+      }
+      return q;
+    },
     refetchInterval: 5000,
   });
   const { store, version } = useLiveSeats(id, seats.data);
@@ -108,7 +118,7 @@ export default function EventPage({ params }: { params: Promise<{ id: string }> 
 
   const onSale = ['on_sale', 'sold_out', 'rescheduled'].includes(d.status);
   const salesOpen = onSale && salesIn.expired;
-  const queueGate = d.queue.engaged && isBuyer && queue.data?.required && queue.data.status !== 'admitted';
+  const queueGate = isBuyer && !!queue.data?.required && queue.data.status !== 'admitted';
   const ga = seats.data && store ? gaAvailability(seats.data, store) : {};
   const anyFree = seats.data?.zones.some((z) => z.available > 0) ?? false;
 
