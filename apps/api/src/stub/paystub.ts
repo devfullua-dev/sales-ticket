@@ -32,6 +32,9 @@ const PENDING_PAYMENT_TTL_MS = 15 * 60 * 1000;
 @Injectable()
 export class StubDb extends PrismaClient {}
 
+/** Counters exposed on /stub/health — lets tests and demos see that the merchant respects the limit. */
+export const stubStats = { requests: 0, rateLimited: 0, unavailable: 0 };
+
 /** Sliding-window limiter + chaos 503 for the provider API. */
 @Injectable()
 export class RateLimitMiddleware implements NestMiddleware {
@@ -41,7 +44,9 @@ export class RateLimitMiddleware implements NestMiddleware {
     const cfg = loadConfig();
     const now = Date.now();
     this.hits = this.hits.filter((t) => t > now - 1000);
+    stubStats.requests++;
     if (this.hits.length >= cfg.PAYSTUB_RATE_LIMIT_RPS) {
+      stubStats.rateLimited++;
       res.setHeader('retry-after', '1');
       res.status(429).json({ error: 'rate_limited' });
       return;
@@ -49,6 +54,7 @@ export class RateLimitMiddleware implements NestMiddleware {
     this.hits.push(now);
     this.counter++;
     if (cfg.PAYSTUB_CHAOS && this.counter % 10 === 0) {
+      stubStats.unavailable++;
       res.status(503).json({ error: 'chaos_unavailable' });
       return;
     }

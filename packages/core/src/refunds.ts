@@ -198,6 +198,7 @@ export async function manualRefund(
   if (ev.status === 'paid_out') throw conflict('REFUND_NOT_ALLOWED', 'Event has already been paid out');
   const remaining = order.paid_amount - order.refunded_amount;
   const amount = input.amount ?? remaining;
+  if (amount <= 0) throw conflict('REFUND_NOT_ALLOWED', 'Nothing left to refund');
   if (amount > remaining) {
     throw new AppError('REFUND_EXCEEDS_PAID', 409, 'Refund would exceed the amount paid', { remaining });
   }

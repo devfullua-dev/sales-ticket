@@ -127,6 +127,9 @@ export async function queueView(tx: Tx, eventId: string, userId: string, d: Rule
 
 /** Join is idempotent: reloads and second tabs get the same entry and position. */
 export async function joinQueue(tx: Tx, eventId: string, userId: string): Promise<void> {
+  // same lock as admitTick: an entry's id is taken and committed while no admission runs,
+  // so admission never skips over a lower id that was still in flight
+  await advisoryXactLock(tx, `queue:${eventId}`);
   const ev = await loadEvent(tx, eventId);
   if (!['on_sale', 'sold_out', 'rescheduled'].includes(ev.status)) {
     throw new AppError('EVENT_NOT_ON_SALE', 409, 'Event is not on sale');

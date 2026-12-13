@@ -3,13 +3,13 @@ import { Controller, Get, Logger, type MiddlewareConsumer, Module, type NestModu
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { loadConfig } from '@tickets/core';
-import { RateLimitMiddleware, StubApiController, StubDb, StubPayPageController, WebhookSender } from './paystub';
+import { RateLimitMiddleware, StubApiController, StubDb, StubPayPageController, stubStats, WebhookSender } from './paystub';
 
 @Controller('stub')
 class StubHealth {
   @Get('health')
   health() {
-    return { ok: true, chaos: loadConfig().PAYSTUB_CHAOS };
+    return { ok: true, chaos: loadConfig().PAYSTUB_CHAOS, ...stubStats };
   }
 }
 
@@ -20,13 +20,13 @@ export class StubModule implements NestModule {
   }
 }
 
-export async function createStubApp(): Promise<NestExpressApplication> {
-  const app = await NestFactory.create<NestExpressApplication>(StubModule, { logger: ['error', 'warn', 'log'] });
+export async function createStubApp(opts: { logger?: boolean } = {}): Promise<NestExpressApplication> {
+  const app = await NestFactory.create<NestExpressApplication>(StubModule, { logger: opts.logger === false ? ['error'] : ['error', 'warn', 'log'] });
   app.useBodyParser('urlencoded', { extended: false });
   return app;
 }
 
-if (require.main === module) {
+if (typeof require !== 'undefined' && require.main === module) {
   createStubApp()
     .then(async (app) => {
       await app.listen(Number(process.env.PAYSTUB_PORT ?? 4000), '0.0.0.0');

@@ -59,8 +59,9 @@ export function buildDocument(app: INestApplication): OpenAPIObject {
   return addZodSchemas(doc);
 }
 
-export async function createApp(): Promise<NestExpressApplication> {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true, logger: ['error', 'warn', 'log'] });
+/** `docs: false` skips Swagger (tests compile with SWC, whose decorator metadata Swagger cannot read). */
+export async function createApp(opts: { docs?: boolean; logger?: boolean } = {}): Promise<NestExpressApplication> {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true, logger: opts.logger === false ? ['error'] : ['error', 'warn', 'log'] });
   app.setGlobalPrefix('api', { exclude: ['docs'] });
   app.enableShutdownHooks();
   app.use((req: Request & { id?: string }, res: Response, next: NextFunction) => {
@@ -70,7 +71,7 @@ export async function createApp(): Promise<NestExpressApplication> {
   });
   app.useBodyParser('json', { limit: '5mb' });
   app.useWebSocketAdapter(new RedisIoAdapter(app, app.get(RedisService)));
-  SwaggerModule.setup('docs', app, buildDocument(app), { jsonDocumentUrl: 'docs/openapi.json' });
+  if (opts.docs !== false) SwaggerModule.setup('docs', app, buildDocument(app), { jsonDocumentUrl: 'docs/openapi.json' });
   return app;
 }
 
@@ -81,7 +82,7 @@ async function main(): Promise<void> {
   new Logger('Main').log(`api ${loadConfig().INSTANCE_ID} listening on ${await app.getUrl()}`);
 }
 
-if (require.main === module) {
+if (typeof require !== 'undefined' && require.main === module) {
   main().catch((err) => {
     console.error(err);
     process.exit(1);
