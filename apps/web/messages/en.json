@@ -28,7 +28,7 @@
   "categories": { "rock": "Rock", "pop": "Pop", "jazz": "Jazz", "classical": "Classical", "electronic": "Electronic", "hiphop": "Hip-hop", "folk": "Folk", "metal": "Metal" },
   "eventStatus": { "draft": "Draft", "on_sale": "On sale", "sold_out": "Sold out", "rescheduled": "Rescheduled", "cancelled": "Cancelled", "finished": "Finished", "paid_out": "Paid out" },
   "seatMap": {
-    "aria": "Seat map. Arrow keys move between seats, Enter selects, + and − zoom.", "help": "Click or Enter holds a seat; click again to release it. Mouse wheel or +/− zooms, drag to pan.", "legend": "Legend", "mine": "Yours", "selected": "Selected", "zoomIn": "Zoom in", "zoomOut": "Zoom out",
+    "aria": "Seat map. Arrow keys move between seats, Enter selects, + and − zoom. Home/End jump to the first/last seat.", "help": "Click or Enter holds a seat; click again to release it. Mouse wheel or +/− zooms, drag to pan.", "legend": "Legend", "mine": "Yours", "selected": "Selected", "zoomIn": "Zoom in", "zoomOut": "Zoom out",
     "seatLabel": "{zone}, row {row}, seat {seat}, {price} — {status}", "status": { "free": "free", "held": "on hold", "sold": "sold", "unavailable": "unavailable" }
   },
   "event": {

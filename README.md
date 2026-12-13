@@ -247,7 +247,7 @@ Payment and refund: `pending → succeeded | failed`. A late `failed` never over
 
 - **Postgres clocks and locks, not Redis TTLs.** Every deadline is a column compared with `now()`, so correctness never depends on a job firing on time.
 - **Effects after commit.** Domain functions collect jobs and socket emits in an `Effects` object, which is dispatched only after the transaction commits. Nothing is announced that did not happen. If a dispatch is lost, the sweeper re-derives it.
-- **Seat map as columns.** The API returns arrays (`ids`, `x`, `y`, `status`, `holdUntil`, …) instead of 10,000 objects. The client draws on `<canvas>` with a spatial hit test. That keeps a 10k map under 200 ms and smooth to pan and zoom. Arrow keys move between seats, Enter selects, and an `aria-live` region reads the focused seat.
+- **Seat map as columns.** The API returns arrays (`ids`, `x`, `y`, `status`, `holdUntil`, …) instead of 10,000 objects. The client draws on `<canvas>` with a spatial hit test. That keeps a 10k map under 200 ms and smooth to pan and zoom. Arrow keys move between seats, Home/End jump to the first/last seat, Enter selects, and an `aria-live` region reads the focused seat.
 - **Idempotency.** `Idempotency-Key` on hold, checkout, refund and transfer. The first response is stored per user, method and path. The same key with a different body gives `422 IDEMPOTENCY_KEY_REUSED`; a parallel duplicate gets `409 IDEMPOTENCY_IN_PROGRESS`.
 - **Waitlist.** A buyer who already has an open cart for the event is skipped by the waitlist (marked `left`) rather than given a second order.
 - **Refund policy:**

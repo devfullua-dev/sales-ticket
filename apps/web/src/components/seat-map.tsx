@@ -324,7 +324,7 @@ export function SeatCanvas({ map, store, version, mine, selected, onSeat, editMo
     return () => c.removeEventListener('wheel', onWheel);
   });
 
-  /** Arrow keys move to the nearest seat in that direction; Enter/Space selects; +/- zoom. */
+  /** Arrow keys move to the nearest seat in that direction; Home/End jump to the first/last seat; Enter/Space selects; +/- zoom. */
   const onKey = (e: KeyboardEvent<HTMLCanvasElement>) => {
     const dirs: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
     if (e.key in dirs) {
@@ -360,6 +360,9 @@ export function SeatCanvas({ map, store, version, mine, selected, onSeat, editMo
           setView((v) => ({ ...v, ox: size.w / 2 - store.x[best]! * v.scale, oy: size.h / 2 - store.y[best]! * v.scale }));
         }
       }
+    } else if (e.key === 'Home' || e.key === 'End') {
+      e.preventDefault();
+      if (store.seated > 0) setFocus(e.key === 'Home' ? 0 : store.seated - 1);
     } else if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       activate(focus);

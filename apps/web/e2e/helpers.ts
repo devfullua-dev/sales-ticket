@@ -71,11 +71,11 @@ export async function uiLogin(page: Page, email: string, next = '/en'): Promise<
   await expect(page.getByTestId('whoami')).toBeVisible();
 }
 
-/** Keyboard: focus the seat map, move to seat #n (0 = first seat), return the live description. */
+/** Keyboard: focus the seat map, jump to the first seat (Home), then move right n times. */
 export async function focusSeat(page: Page, n: number): Promise<void> {
   const canvas = page.getByRole('application');
   await canvas.focus();
-  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Home');
   for (let i = 0; i < n; i++) await page.keyboard.press('ArrowRight');
 }
 export const seatStatus = (page: Page) => page.locator('[aria-live="polite"].sr-only');

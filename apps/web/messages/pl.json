@@ -28,7 +28,7 @@
   "categories": { "rock": "Rock", "pop": "Pop", "jazz": "Jazz", "classical": "Klasyka", "electronic": "Elektronika", "hiphop": "Hip-hop", "folk": "Folk", "metal": "Metal" },
   "eventStatus": { "draft": "Szkic", "on_sale": "W sprzedaży", "sold_out": "Wyprzedane", "rescheduled": "Przełożone", "cancelled": "Odwołane", "finished": "Zakończone", "paid_out": "Rozliczone" },
   "seatMap": {
-    "aria": "Plan sali. Strzałki — przejście między miejscami, Enter — wybór, + i − — skala.", "help": "Kliknięcie lub Enter rezerwuje miejsce; ponowne kliknięcie je zwalnia. Kółko myszy lub +/− — skala, przeciąganie — przesuwanie.", "legend": "Legenda", "mine": "Twoje", "selected": "Wybrane", "zoomIn": "Powiększ", "zoomOut": "Pomniejsz",
+    "aria": "Plan sali. Strzałki — przejście między miejscami, Enter — wybór, + i − — skala. Home/End — pierwsze/ostatnie miejsce.", "help": "Kliknięcie lub Enter rezerwuje miejsce; ponowne kliknięcie je zwalnia. Kółko myszy lub +/− — skala, przeciąganie — przesuwanie.", "legend": "Legenda", "mine": "Twoje", "selected": "Wybrane", "zoomIn": "Powiększ", "zoomOut": "Pomniejsz",
     "seatLabel": "{zone}, rząd {row}, miejsce {seat}, {price} — {status}", "status": { "free": "wolne", "held": "zarezerwowane", "sold": "sprzedane", "unavailable": "niedostępne" }
   },
   "event": {

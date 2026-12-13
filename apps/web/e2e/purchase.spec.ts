@@ -32,8 +32,9 @@ test('seats → promo → stub payment → ticket → transfer → gate admits t
   const oldQr = (await ticket.getByTestId('ticket-code').textContent())!.trim();
 
   await ticket.getByRole('button', { name: 'Transfer' }).click();
-  await ticket.getByLabel(/e-mail/i).fill('buyer32@tickets.local');
-  await ticket.getByRole('button', { name: 'Transfer' }).click();
+  const form = ticket.locator('form');
+  await form.getByLabel(/e-mail/i).fill('buyer32@tickets.local');
+  await form.getByRole('button', { name: 'Transfer' }).click();
   await expect(buyer.getByTestId('ticket').filter({ hasText: oldQr })).toHaveCount(0, { timeout: 15_000 });
 
   const recipient = await (await browser.newContext()).newPage();
