@@ -1,29 +1,42 @@
 'use client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
+import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { api, call, newIdempotencyKey } from '@/api/client';
 import { RequireRole } from '@/components/require-role';
 import { Badge, Button, Card, ErrorBox, Field, Input, Spinner } from '@/components/ui';
+import { usePathname, useRouter } from '@/i18n/navigation';
 import { useDate, useMoney } from '@/lib/format';
 
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const validDay = (v: string | null): v is string => !!v && DAY_RE.test(v) && !Number.isNaN(new Date(v).getTime());
 
+/** The report period lives in the URL (`?from=YYYY-MM-DD&to=YYYY-MM-DD`): reload and Back restore it. */
 function Report() {
   const t = useTranslations('finance');
   const money = useMoney();
-  const [from, setFrom] = useState(isoDay(new Date(Date.now() - 30 * 86400e3)));
-  const [to, setTo] = useState(isoDay(new Date()));
+  const sp = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const from = validDay(sp.get('from')) ? sp.get('from')! : isoDay(new Date(Date.now() - 30 * 86400e3));
+  const to = validDay(sp.get('to')) ? sp.get('to')! : isoDay(new Date());
+  const setPeriod = (patch: { from?: string; to?: string }) => {
+    const next = new URLSearchParams(sp.toString());
+    for (const [k, v] of Object.entries(patch)) if (validDay(v ?? null)) next.set(k, v!);
+    router.push(`${pathname}?${next.toString()}`, { scroll: false });
+  };
   const r = useQuery({
     queryKey: ['report', from, to],
-    queryFn: () => call(api.GET('/api/finance/report', { params: { query: { from: new Date(from).toISOString(), to: new Date(`${to}T23:59:59.999Z`).toISOString() } as never } })),
+    queryFn: () => call(api.GET('/api/finance/report', { params: { query: { from: new Date(from).toISOString(), to: new Date(`${to}T23:59:59.999Z`).toISOString() } } })),
   });
   const tot = r.data?.totals;
   return (
     <Card title={t('report')}>
       <div className="flex flex-wrap items-end gap-2">
-        <Field id="from" label={t('from')}><Input id="from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
-        <Field id="to" label={t('to')}><Input id="to" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
+        <Field id="from" label={t('from')}><Input id="from" type="date" value={from} onChange={(e) => setPeriod({ from: e.target.value })} /></Field>
+        <Field id="to" label={t('to')}><Input id="to" type="date" value={to} onChange={(e) => setPeriod({ to: e.target.value })} /></Field>
         {r.data && <span className="ml-auto text-xs text-slate-400">{t('took', { ms: r.data.tookMs })}</span>}
       </div>
       <ErrorBox error={r.error} />

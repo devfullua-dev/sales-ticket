@@ -173,7 +173,7 @@ function Manage({ id }: { id: string }) {
   const reload = () => void qc.invalidateQueries({ queryKey: ['event', id] });
   const publish = useMutation({ mutationFn: () => call(api.POST('/api/organizer/events/{id}/publish', { params: { path: { id } } })), onSuccess: reload });
   const reschedule = useMutation({
-    mutationFn: () => call(api.POST('/api/organizer/events/{id}/reschedule', { params: { path: { id } }, body: { startsAt: new Date(startsAt).toISOString() } as never })),
+    mutationFn: () => call(api.POST('/api/organizer/events/{id}/reschedule', { params: { path: { id } }, body: { startsAt: new Date(startsAt).toISOString() } })),
     onSuccess: reload,
   });
   const cancel = useMutation({
@@ -227,6 +227,7 @@ function Manage({ id }: { id: string }) {
           <Badge tone={e.status === 'on_sale' ? 'green' : cancelled ? 'red' : 'slate'}>{ts(e.status)}</Badge>
           {e.status === 'draft' && <Button onClick={() => publish.mutate()} loading={publish.isPending}>{t('publish')}</Button>}
           {e.status !== 'draft' && <Link className="text-sm text-indigo-700 underline" href={`/events/${id}`}>{t('publicPage')}</Link>}
+          {e.status !== 'draft' && <Link className="text-sm text-indigo-700 underline" href={`/checkin?event=${id}`}>{t('gateLink')}</Link>}
         </div>
       </div>
       <ErrorBox error={publish.error} />

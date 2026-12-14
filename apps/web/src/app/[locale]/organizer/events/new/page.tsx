@@ -36,7 +36,7 @@ function NewEvent() {
         for (const i of parsed.error.issues) fields[String(i.path[0])] ??= i.message;
         throw new ApiError('VALIDATION_ERROR', 'invalid', 400, { fields });
       }
-      return call(api.POST('/api/organizer/events', { body: { ...parsed.data, startsAt: parsed.data.startsAt.toISOString(), salesStartAt: parsed.data.salesStartAt.toISOString() } as never }));
+      return call(api.POST('/api/organizer/events', { body: { ...parsed.data, startsAt: parsed.data.startsAt.toISOString(), salesStartAt: parsed.data.salesStartAt.toISOString() } }));
     },
     onMutate: () => setErrors({}),
     onSuccess: (r) => router.push(`/organizer/events/${r.id}`),

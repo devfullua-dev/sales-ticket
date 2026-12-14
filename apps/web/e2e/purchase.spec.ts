@@ -46,8 +46,10 @@ test('seats → promo → stub payment → ticket → transfer → gate admits t
 
   const gate = await (await browser.newContext()).newPage();
   await uiLogin(gate, 'controller1@tickets.local');
-  await gate.goto('/en/checkin');
-  await gate.getByLabel('Event').selectOption(eventId);
+  // the gate page takes the event from the URL: works however many events the controller is assigned to
+  await gate.goto(`/en/checkin?event=${eventId}`);
+  await expect(gate.getByLabel('Event')).toHaveValue(eventId);
+  await expect(gate.getByTestId('checkin-counter')).toContainText('Entered: 0 · still expected: 2');
   const scan = async (code: string) => {
     await gate.getByLabel('Ticket code').fill(code);
     await gate.getByRole('button', { name: 'Check' }).click();

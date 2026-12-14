@@ -38,7 +38,9 @@ export class CheckinController {
        WHERE (EXISTS (SELECT 1 FROM event_controllers c WHERE c.event_id = e.id AND c.user_id = ${user.id}::uuid)
               OR e.organizer_id = ${user.id}::uuid)
          AND e.status IN ('on_sale', 'sold_out', 'rescheduled', 'finished')
-       ORDER BY abs(extract(epoch FROM e.starts_at - now())) LIMIT 50`;
+         AND e.starts_at > now() - interval '12 hours'
+       ORDER BY e.starts_at, e.id LIMIT 100`;
+    // today's doors first; any other assigned event opens directly via /checkin?event=<id>
     return { items: rows.map((r) => ({ eventId: r.id, title: r.title, startsAt: r.starts_at.toISOString() })) };
   }
 

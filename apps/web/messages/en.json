@@ -63,7 +63,7 @@
     "places": "{count, plural, one {# place} other {# places}}", "payouts": "Payouts", "noPayouts": "No payouts yet.", "payoutBreakdown": "sales {sales} − refunds {refunds} − commission {commission}"
   },
   "venue": {
-    "title": "New venue", "explain": "Describe the venue layout as JSON: zones with rows (coordinates, seat count, step, gaps) or a dance floor with capacity. Up to 20,000 places.", "templateSmall": "Template: club", "templateArena": "Template: 10,000 arena", "layout": "Layout (JSON)", "check": "Check",
+    "title": "New venue", "explain": "Describe the venue layout as JSON: zones with rows (coordinates, seat count, step, gaps) or a dance floor with capacity. Up to 20,000 places.", "templateSmall": "Template: club", "templateArena": "Template: 10,000 arena", "layout": "Layout (JSON)", "check": "Check", "preview": "Venue layout",
     "badJson": "Invalid JSON.", "valid": "The layout is valid.", "capacity": "{count, plural, one {# place in total} other {# places in total}}", "create": "Create venue"
   },
   "newEvent": {
@@ -75,10 +75,10 @@
   "promo": { "title": "Promo codes", "uses": "{used} / {max}", "code": "Code", "kind": "Type", "percent": "Percent", "fixed": "Fixed amount", "maxUses": "Max uses", "create": "Create promo code" },
   "manage": {
     "back": "Back to my events", "publish": "Publish", "publicPage": "Public page", "cancellation": "Cancellation: refunds", "refundedOf": "Refunded {done} of {total}", "completed": "completed", "running": "in progress", "actions": "Actions", "reschedule": "Move to", "save": "Save",
-    "addController": "Assign gate controller (e-mail)", "add": "Add", "controllerAdded": "Controller assigned.", "cancelEvent": "Cancel event", "cancelWarning": "Sales and transfers stop immediately and every buyer is refunded, service fee included. This cannot be undone.", "cancelConfirm": "Yes, cancel", "keep": "No"
+    "addController": "Assign gate controller (e-mail)", "add": "Add", "controllerAdded": "Controller assigned.", "gateLink": "Gate control", "cancelEvent": "Cancel event", "cancelWarning": "Sales and transfers stop immediately and every buyer is refunded, service fee included. This cannot be undone.", "cancelConfirm": "Yes, cancel", "keep": "No"
   },
   "checkin": {
-    "title": "Gate control", "event": "Event", "gate": "Gate #", "noEvents": "You have no assigned events.", "counter": "{done} of {total} entered", "cameraOn": "Turn camera on", "cameraOff": "Turn camera off", "noDetector": "This browser cannot read QR codes — enter the code manually.", "noCamera": "No camera access.",
+    "title": "Gate control", "event": "Event", "gate": "Gate #", "noEvents": "You have no assigned events.", "counter": "Entered: {done} · still expected: {left}", "cameraOn": "Turn camera on", "cameraOff": "Turn camera off", "noDetector": "This browser cannot read QR codes — enter the code manually.", "noCamera": "No camera access.",
     "manual": "Ticket code", "check": "Check", "row": "row", "seat": "seat", "usedAt": "Already entered at {at}, gate {gate}"
   },
   "checkinResult": { "ADMITTED": "Welcome in", "ALREADY_USED": "Already used", "TRANSFERRED": "Ticket transferred — code void", "WRONG_EVENT": "Ticket for another event", "REFUNDED": "Ticket refunded", "CANCELLED": "Event cancelled", "INVALID_CODE": "Forged code", "NOT_FOUND": "Ticket not found" },

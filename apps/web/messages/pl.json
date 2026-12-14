@@ -63,7 +63,7 @@
     "places": "{count, plural, one {# miejsce} few {# miejsca} many {# miejsc} other {# miejsca}}", "payouts": "Wypłaty", "noPayouts": "Brak wypłat.", "payoutBreakdown": "sprzedaż {sales} − zwroty {refunds} − prowizja {commission}"
   },
   "venue": {
-    "title": "Nowa sala", "explain": "Opisz plan sali w formacie JSON: strefy z rzędami (współrzędne, liczba miejsc, krok, luki) lub płyta z pojemnością. Do 20 000 miejsc.", "templateSmall": "Szablon: klub", "templateArena": "Szablon: arena 10 000", "layout": "Plan (JSON)", "check": "Sprawdzenie",
+    "title": "Nowa sala", "explain": "Opisz plan sali w formacie JSON: strefy z rzędami (współrzędne, liczba miejsc, krok, luki) lub płyta z pojemnością. Do 20 000 miejsc.", "templateSmall": "Szablon: klub", "templateArena": "Szablon: arena 10 000", "layout": "Plan (JSON)", "check": "Sprawdzenie", "preview": "Schemat sali",
     "badJson": "Nieprawidłowy JSON.", "valid": "Plan jest poprawny.", "capacity": "{count, plural, one {Razem # miejsce} few {Razem # miejsca} many {Razem # miejsc} other {Razem # miejsca}}", "create": "Utwórz salę"
   },
   "newEvent": {
@@ -75,10 +75,10 @@
   "promo": { "title": "Kody promocyjne", "uses": "{used} / {max}", "code": "Kod", "kind": "Typ", "percent": "Procent", "fixed": "Stała kwota", "maxUses": "Limit użyć", "create": "Utwórz kod" },
   "manage": {
     "back": "Do moich wydarzeń", "publish": "Opublikuj", "publicPage": "Strona publiczna", "cancellation": "Odwołanie: zwroty", "refundedOf": "Zwrócono {done} z {total}", "completed": "zakończono", "running": "w toku", "actions": "Działania", "reschedule": "Przełóż na", "save": "Zapisz",
-    "addController": "Przypisz kontrolera (e-mail)", "add": "Dodaj", "controllerAdded": "Kontroler przypisany.", "cancelEvent": "Odwołaj wydarzenie", "cancelWarning": "Sprzedaż i przekazania zatrzymają się natychmiast, a wszyscy kupujący otrzymają zwrot z opłatą serwisową. Tego nie można cofnąć.", "cancelConfirm": "Tak, odwołaj", "keep": "Nie"
+    "addController": "Przypisz kontrolera (e-mail)", "add": "Dodaj", "controllerAdded": "Kontroler przypisany.", "gateLink": "Kontrola wejścia", "cancelEvent": "Odwołaj wydarzenie", "cancelWarning": "Sprzedaż i przekazania zatrzymają się natychmiast, a wszyscy kupujący otrzymają zwrot z opłatą serwisową. Tego nie można cofnąć.", "cancelConfirm": "Tak, odwołaj", "keep": "Nie"
   },
   "checkin": {
-    "title": "Kontrola wejścia", "event": "Wydarzenie", "gate": "Wejście nr", "noEvents": "Nie masz przypisanych wydarzeń.", "counter": "Weszło {done} z {total}", "cameraOn": "Włącz kamerę", "cameraOff": "Wyłącz kamerę", "noDetector": "Przeglądarka nie odczytuje kodów QR — wpisz kod ręcznie.", "noCamera": "Brak dostępu do kamery.",
+    "title": "Kontrola wejścia", "event": "Wydarzenie", "gate": "Wejście nr", "noEvents": "Nie masz przypisanych wydarzeń.", "counter": "Weszło: {done} · oczekiwanych jeszcze: {left}", "cameraOn": "Włącz kamerę", "cameraOff": "Wyłącz kamerę", "noDetector": "Przeglądarka nie odczytuje kodów QR — wpisz kod ręcznie.", "noCamera": "Brak dostępu do kamery.",
     "manual": "Kod biletu", "check": "Sprawdź", "row": "rząd", "seat": "miejsce", "usedAt": "Już wszedł o {at}, wejście {gate}"
   },
   "checkinResult": { "ADMITTED": "Zapraszamy", "ALREADY_USED": "Już użyty", "TRANSFERRED": "Bilet przekazany — kod nieważny", "WRONG_EVENT": "Bilet na inne wydarzenie", "REFUNDED": "Bilet zwrócony", "CANCELLED": "Wydarzenie odwołane", "INVALID_CODE": "Podrobiony kod", "NOT_FOUND": "Nie znaleziono biletu" },

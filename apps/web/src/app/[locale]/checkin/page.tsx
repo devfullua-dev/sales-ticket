@@ -1,10 +1,12 @@
 'use client';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
+import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { api, call, type Schemas } from '@/api/client';
 import { RequireRole } from '@/components/require-role';
 import { Button, Card, cx, ErrorBox, Field, Input, Select } from '@/components/ui';
+import { usePathname, useRouter } from '@/i18n/navigation';
 import { useDate } from '@/lib/format';
 
 type Result = Schemas['CheckinOut'];
@@ -69,7 +71,12 @@ function Checkin() {
   const tr = useTranslations('checkinResult');
   const date = useDate();
   const events = useQuery({ queryKey: ['checkin-events'], queryFn: () => call(api.GET('/api/checkin/events')) });
-  const [eventId, setEventId] = useState('');
+  // the chosen event lives in the URL (?event=<id>): reload keeps it, and an organizer can link straight to a gate
+  const sp = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const eventId = sp.get('event') ?? '';
+  const setEventId = (id: string) => router.replace(`${pathname}?event=${encodeURIComponent(id)}`, { scroll: false });
   const [gate, setGate] = useState('1');
   const [code, setCode] = useState('');
   const [result, setResult] = useState<Result | null>(null);
@@ -99,13 +106,16 @@ function Checkin() {
         <div className="grid grid-cols-[1fr_100px] gap-2">
           <Field id="ev" label={t('event')}>
             <Select id="ev" value={eventId} onChange={(e) => { setEventId(e.target.value); setResult(null); }}>
+              {stats.data && !events.data?.items.some((e) => e.eventId === eventId) && (
+                <option value={eventId}>{stats.data.title} · {date(stats.data.startsAt, 'short')}</option>
+              )}
               {events.data?.items.map((e) => <option key={e.eventId} value={e.eventId}>{e.title} · {date(e.startsAt, 'short')}</option>)}
             </Select>
           </Field>
           <Field id="gate" label={t('gate')}><Input id="gate" value={gate} onChange={(e) => setGate(e.target.value)} /></Field>
         </div>
         {events.data?.items.length === 0 && <p className="text-sm text-slate-500">{t('noEvents')}</p>}
-        {counters && <p className="mt-3 text-lg font-semibold" aria-live="polite" data-testid="checkin-counter">{t('counter', { done: counters.checkedIn, total: counters.expected })}</p>}
+        {counters && <p className="mt-3 text-lg font-semibold" aria-live="polite" data-testid="checkin-counter">{t('counter', { done: counters.checkedIn, left: counters.expected })}</p>}
       </Card>
       {result && (
         <div

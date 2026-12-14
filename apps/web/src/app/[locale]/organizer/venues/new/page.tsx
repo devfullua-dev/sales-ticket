@@ -6,6 +6,7 @@ import { arenaLayout, layoutCapacity, VenueLayoutInput } from '@tickets/shared';
 import { api, call } from '@/api/client';
 import { RequireRole } from '@/components/require-role';
 import { Button, Card, ErrorBox } from '@/components/ui';
+import { VenuePreview } from '@/components/venue-preview';
 import { useRouter } from '@/i18n/navigation';
 
 const SMALL = {
@@ -79,6 +80,11 @@ function NewVenue() {
           <Button className="mt-3 w-full" disabled={!parsed?.success} loading={create.isPending} onClick={() => create.mutate()}>{t('create')}</Button>
         </Card>
       </div>
+      {parsed?.success && (
+        <Card title={t('preview')}>
+          <VenuePreview layout={parsed.data} label={`${t('preview')}: ${parsed.data.name}`} />
+        </Card>
+      )}
     </div>
   );
 }
