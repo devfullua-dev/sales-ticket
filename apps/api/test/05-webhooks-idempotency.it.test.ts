@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { Effects, loadConfig, ProviderClient, ProviderLimiter, reconcileWithProvider, signWebhook, type EffectSink, type WebhookPayload } from '@tickets/core';
+import { Effects, loadConfig, ProviderClient, ProviderError, ProviderLimiter, reconcileWithProvider, signWebhook, type EffectSink, type WebhookPayload } from '@tickets/core';
 import { Redis } from 'ioredis';
 import { API_B, buy, http, makeEvent, makeUser, makeUsers, orderStatus, startStack, until, type Stack } from './harness';
 
@@ -84,6 +84,29 @@ describe('payment notifications and idempotency', () => {
     const r = await reconcileWithProvider(s.db, provider, nullSink, cfg.durations, { staleSeconds: 0 });
     expect(r.fixed).toBeGreaterThanOrEqual(1);
     expect(await orderStatus(s.db, o.orderId)).toBe('paid');
+  });
+
+  it('reconciliation keeps going when the provider answers 503: one pass recovers every lost webhook', async () => {
+    const lost = await Promise.all(Array.from({ length: 6 }, () => pendingOrder()));
+    for (const o of lost) await s.db.$executeRaw`UPDATE paystub_payments SET status = 'succeeded' WHERE id = ${o.providerId}`;
+    const cfg = loadConfig();
+    const real = new ProviderClient(cfg.PAYSTUB_INTERNAL_URL, cfg.PAYSTUB_API_KEY, new ProviderLimiter(redis, cfg.PROVIDER_RPS));
+    // every second call fails like the chaos stub does; before the fix the first 503 aborted the whole pass
+    let calls = 0;
+    const flaky = new Proxy(real, {
+      get(target, prop, receiver) {
+        const value = Reflect.get(target, prop, receiver) as unknown;
+        if (typeof value !== 'function' || !['getPayment', 'getRefund', 'listPayments'].includes(String(prop))) return value;
+        return (...args: unknown[]) => {
+          if (++calls % 2 === 1) return Promise.reject(new ProviderError('provider responded 503', 503));
+          return (value as (...a: unknown[]) => Promise<unknown>).apply(target, args);
+        };
+      },
+    });
+    const r = await reconcileWithProvider(s.db, flaky, nullSink, cfg.durations, { staleSeconds: 0 });
+    expect(calls).toBeGreaterThan(lost.length);
+    for (const o of lost) expect(await orderStatus(s.db, o.orderId)).toBe('paid');
+    expect(r.failed).toBe(0);
   });
 
   it('the same Idempotency-Key replays the stored answer; the same key with another body is refused', async () => {

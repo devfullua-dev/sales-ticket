@@ -3,7 +3,7 @@ import type { RuleDurations } from '@tickets/shared';
 import { withTx } from './db';
 import { Effects, type EffectSink } from './effects';
 import { processPaymentFailed, processPaymentSucceeded } from './payments';
-import type { ProviderClient, WebhookPayload } from './provider';
+import { withProviderRetry, type ProviderClient, type WebhookPayload } from './provider';
 import { settleRefund } from './refunds';
 
 /**
@@ -93,11 +93,23 @@ export async function reconcileWithProvider(
   sink: EffectSink,
   d: RuleDurations,
   opts: { staleSeconds?: number } = {},
-): Promise<{ checked: number; fixed: number; issues: number }> {
+): Promise<{ checked: number; fixed: number; issues: number; failed: number }> {
   const stale = opts.staleSeconds ?? 30;
   let checked = 0;
   let fixed = 0;
+  let failed = 0;
   const effects = new Effects();
+  // One item at a time: a provider 503/429 is retried with backoff, and an item that still fails is
+  // skipped until the next pass instead of aborting the whole pass (chaos mode fails every 10th call).
+  const each = async <T>(items: T[], fn: (item: T) => Promise<void>): Promise<void> => {
+    for (const item of items) {
+      try {
+        await fn(item);
+      } catch {
+        failed++;
+      }
+    }
+  };
 
   // 1) payments still pending (or failed recently — maybe a bogus out-of-order "failed") → ask the provider
   const payments = await db.$queryRaw<{ id: string; provider_payment_id: string; status: string }[]>`
@@ -106,9 +118,9 @@ export async function reconcileWithProvider(
        AND ((status = 'pending' AND created_at < now() - make_interval(secs => ${stale}))
          OR (status = 'failed' AND updated_at > now() - interval '2 hours'))
      ORDER BY created_at LIMIT 300`;
-  for (const p of payments) {
+  await each(payments, async (p) => {
     checked++;
-    const remote = await provider.getPayment(p.provider_payment_id);
+    const remote = await withProviderRetry(() => provider.getPayment(p.provider_payment_id));
     if (remote.status === 'succeeded') {
       await withTx(db, (tx) => processPaymentSucceeded(tx, effects, p.id, d));
       fixed++;
@@ -117,24 +129,25 @@ export async function reconcileWithProvider(
       fixed++;
     }
     await resolveIssues(db, p.id);
-  }
+  });
 
   // 2) refunds submitted but not confirmed
   const refunds = await db.$queryRaw<{ id: string; provider_refund_id: string }[]>`
     SELECT id, provider_refund_id FROM refunds
      WHERE status = 'pending' AND provider_refund_id IS NOT NULL AND updated_at < now() - make_interval(secs => ${stale})
-     ORDER BY updated_at LIMIT 300`;
-  for (const r of refunds) {
+     ORDER BY updated_at LIMIT 600`;
+  await each(refunds, async (r) => {
     checked++;
-    const remote = await provider.getRefund(r.provider_refund_id);
+    const remote = await withProviderRetry(() => provider.getRefund(r.provider_refund_id));
     if (remote.status === 'succeeded') {
       if (await withTx(db, (tx) => settleRefund(tx, effects, r.id, r.provider_refund_id))) fixed++;
+      await resolveIssues(db, r.id);
     }
-  }
+  });
 
   // 3) provider-side changes since the last cursor: compare with our records
   const since = await getCursor(db, 'reconcile:payments');
-  const remotePayments = await provider.listPayments(since);
+  const remotePayments = await withProviderRetry(() => provider.listPayments(since));
   let maxAt = since;
   for (const rp of remotePayments.items as (typeof remotePayments.items[number] & { merchantRef?: string; updatedAt?: string })[]) {
     checked++;
@@ -159,7 +172,12 @@ export async function reconcileWithProvider(
   }
   if (remotePayments.items.length > 0) await setCursor(db, 'reconcile:payments', maxAt);
 
-  // 4) anything older than 10 minutes still pending is listed for finance
+  // 4) anything older than 10 minutes still pending is listed for finance; a listed refund that has
+  //    completed since (by webhook or by step 2) leaves the list
+  await db.$executeRaw`
+    UPDATE reconciliation_issues i SET resolved_at = now()
+      FROM refunds r
+     WHERE i.kind = 'refund_stuck' AND i.resolved_at IS NULL AND i.entity_id = r.id::text AND r.status <> 'pending'`;
   const stuck = await db.$queryRaw<{ id: string; kind: string }[]>`
     SELECT id::text, 'refund_stuck' AS kind FROM refunds WHERE status = 'pending' AND created_at < now() - interval '10 minutes'
     LIMIT 500`;
@@ -169,5 +187,5 @@ export async function reconcileWithProvider(
   const issues = Number(
     (await db.$queryRaw<{ n: bigint }[]>`SELECT count(*) AS n FROM reconciliation_issues WHERE resolved_at IS NULL`)[0]?.n ?? 0,
   );
-  return { checked, fixed, issues };
+  return { checked, fixed, issues, failed };
 }

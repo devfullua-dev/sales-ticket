@@ -36,7 +36,7 @@ describe('payment stub in chaos mode', () => {
     const cfg = loadConfig();
     const provider = new ProviderClient(cfg.PAYSTUB_INTERNAL_URL, cfg.PAYSTUB_API_KEY, new ProviderLimiter(redis, cfg.PROVIDER_RPS));
     const settle = async () => {
-      await reconcileWithProvider(s.db, provider, nullSink, cfg.durations, { staleSeconds: 0 }).catch(() => undefined);
+      await reconcileWithProvider(s.db, provider, nullSink, cfg.durations, { staleSeconds: 0 });
     };
     await until(
       async () => {
@@ -70,6 +70,16 @@ describe('payment stub in chaos mode', () => {
       SELECT count(*) AS n FROM paystub_refunds r JOIN payments p ON p.provider_payment_id = r.payment_id WHERE p.order_id = ANY(${orders.map((o) => o.orderId)}::uuid[])`;
     expect(Number(providerRefunds[0]!.n)).toBe(10);
     expect(await ledgerSum(s.db)).toBe(0);
+    // a refund that was flagged as stuck and completed later leaves finance's list on the next pass
+    const done = (await s.db.$queryRaw<{ id: string }[]>`
+      SELECT id::text FROM refunds WHERE order_id = ANY(${orders.map((o) => o.orderId)}::uuid[]) AND status = 'succeeded' LIMIT 1`)[0]!;
+    await s.db.$executeRaw`
+      INSERT INTO reconciliation_issues (kind, entity_id, local_status, provider_status, detail)
+      VALUES ('refund_stuck', ${done.id}, 'pending', 'unknown', 'operation pending for too long')`;
+    await settle();
+    const stale = await s.db.$queryRaw<{ n: bigint }[]>`
+      SELECT count(*) AS n FROM reconciliation_issues WHERE entity_id = ${done.id} AND resolved_at IS NULL`;
+    expect(Number(stale[0]!.n)).toBe(0);
     // the stub really did answer 503 to some calls — and nothing was lost or doubled because of it
     // (a rare 429 is possible here since four apps share one event loop; it is retried the same way)
     const health = await http<{ rateLimited: number; unavailable: number }>('GET', '/stub/health', { base: 'http://localhost:4201' });

@@ -164,6 +164,6 @@ export class Sweeper {
 
   private async reconcile(): Promise<void> {
     const r = await reconcileWithProvider(this.db, this.provider, this.sink, loadConfig().durations);
-    if (r.fixed > 0 || r.issues > 0) this.log.log(`reconcile: checked ${r.checked}, fixed ${r.fixed}, issues ${r.issues}`);
+    if (r.fixed > 0 || r.issues > 0 || r.failed > 0) this.log.log(`reconcile: checked ${r.checked}, fixed ${r.fixed}, issues ${r.issues}, skipped ${r.failed}`);
   }
 }
