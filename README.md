@@ -27,7 +27,9 @@ cp .env.example .env && docker compose up --build
 | Swagger / OpenAPI | http://localhost:8080/docs (JSON: `/docs/openapi.json`) |
 | Payment stub pages | http://localhost:8080/stub/pay/… (opened by checkout) |
 | Mailbox (mailpit) | http://localhost:8025 |
-| Postgres / Redis on the host | `localhost:55432` / `localhost:56379` |
+| Postgres / Redis on the host | `localhost:15432` / `localhost:16379` (tests: `15433` / `16380`) |
+
+Host ports are kept below 49152. On Windows, Hyper-V/WinNAT reserves random blocks of the dynamic range (49152–65535) at boot, so a port there can be refused after a restart.
 
 The one-shot `migrate` container applies migrations, then runs the idempotent seed. Everything else waits for it, so no other manual steps are needed. The full seed (`SEED_SCALE=full`) takes a few minutes the first time. `SEED_SCALE=small` gives about 1% of the volume, which is useful for CI.
 
@@ -57,7 +59,7 @@ Seed volume:
 pnpm install
 pnpm typecheck && pnpm lint          # tsc --noEmit in every package, eslint
 pnpm test:unit                       # shared rules/pricing + web plurals/money (no infrastructure)
-pnpm infra:up                        # Postgres :55433 + Redis :56380 on tmpfs (docker-compose.test.yml)
+pnpm infra:up                        # Postgres :15433 + Redis :16380 on tmpfs (docker-compose.test.yml)
 pnpm test:integration                # 33 tests on real Postgres + Redis (fresh database per run)
 pnpm openapi:check                   # regenerate openapi.json + web client types, fail on diff
 cp .env.example .env && docker compose up --build -d
@@ -90,6 +92,31 @@ CI (`.github/workflows/ci.yml`) has three jobs:
 - integration tests with Postgres and Redis service containers;
 - e2e on `docker compose`.
 
+### Full-scale acceptance (checks 10, 11, 12)
+
+The integration suite proves the mass cancellation logic on 40 orders inside one process. `pnpm test:acceptance` repeats it at the assignment's scale **against the running `docker compose` stack**, with real processes (`apps/api/acceptance/mass-cancel.acc.test.ts`):
+
+1. It switches the payment stub to chaos mode (`docker/compose.chaos.yml`, no `.env` edit) and scales `worker` to 3.
+2. It creates an event in the 10,000-place arena with **10,000 paid orders**: real provider payments and balanced ledger entries.
+3. The organizer cancels. A new hold and a transfer are refused at once (`409`).
+4. When 30% of the refunds exist, every worker container gets **`docker kill --signal KILL`** and Redis gets **`FLUSHALL`**. Three workers come back, and the cancel request is repeated.
+5. When 30% of the refunds are settled at the provider, the same crash happens again.
+6. It waits until everything is settled, then checks:
+   - each order has exactly one refund, at 100% including the fee, both in our database and in the stub's;
+   - the stub never accepted more than 20 requests in a second;
+   - no ticket is valid any more;
+   - progress grew monotonically to 10,000;
+   - each refund has exactly one e-mail, counted in the database and in mailpit;
+   - the whole ledger sums to 0, and there are no unbalanced transactions or reconciliation issues.
+
+Afterwards it puts the stack back (chaos off, one worker). The run takes 15–25 minutes, because 10,000 refunds go through a provider limited to 20 requests per second. That is why it is not part of CI. `ACCEPTANCE_ORDERS=300 pnpm test:acceptance` runs the same scenario in ~5 minutes.
+
+```bash
+docker compose up -d && pnpm test:acceptance
+```
+
+A few `429`s can appear right after `FLUSHALL`, because the shared rate-limit window lives in Redis and is wiped with it. They are retried with backoff under the same idempotency key, so nothing is lost or doubled. The test asserts exactly that.
+
 ---
 
 ## How seat holds work
@@ -98,10 +125,11 @@ CI (`.github/workflows/ci.yml`) has three jobs:
   1. `SELECT … FOR SHARE` on the event row, so a cancellation (`FOR UPDATE`) cannot interleave with a sale.
   2. The queue admission check.
   3. `pg_advisory_xact_lock(user, event)`, which serializes one buyer's parallel requests so the per-person limit is exact.
-  4. A conditional `UPDATE event_seats … WHERE id = ANY($seats) AND state = 'free' AND (hold_order_id IS NULL OR hold_expires_at <= now())`.
+  4. `SELECT … FROM event_seats WHERE id = ANY($seats) ORDER BY id FOR UPDATE`, which locks the requested seats in id order (no deadlocks between overlapping requests). Each row reports whether it is holdable right now: `state = 'free' AND NOT reserved_for_waitlist AND (hold_order_id IS NULL OR hold_expires_at <= now())`.
+  5. Only if **every** requested seat is holdable: `UPDATE event_seats SET hold_order_id, hold_expires_at` for them.
 
-  If the number of updated rows is not the number requested, the whole transaction rolls back. A multi-seat hold succeeds completely or not at all, and the buyer gets `SEATS_UNAVAILABLE` with the list of taken seats.
-- **Dance floor.** Each place on the floor is a row, so the same conditional update with `FOR UPDATE SKIP LOCKED` picks N free places and the floor can never be oversold.
+  If any seat is taken, nothing is written and the transaction rolls back. A multi-seat hold succeeds completely or not at all, and the buyer gets `SEATS_UNAVAILABLE` with the list of taken seats. A concurrent request for the same seats waits on the row locks and then sees them held.
+- **Dance floor.** Each place on the floor is a row. `SELECT … WHERE kind = 'ga' AND <holdable> ORDER BY id LIMIT N FOR UPDATE SKIP LOCKED` picks N free places that no one else is locking; if fewer than N come back, the hold fails with `GA_CAPACITY_EXCEEDED`. The floor can never be oversold.
 - **Expiry needs no worker.** A seat is "held" only while `hold_expires_at > now()`, using the Postgres clock. Once the time passes, the next hold simply takes the seat. The `order-expiry` job and the sweeper only tidy up: they mark the order `expired`, return the promo use, close the queue slot and push live updates.
 - **Database guarantees:**
   - `CHECK ((hold_order_id IS NULL) = (hold_expires_at IS NULL))`;
@@ -163,7 +191,7 @@ When the attempts are exhausted, the job lands in **`job_failures` in Postgres**
 **Recovery after Redis loss.** The **sweeper** in the worker is driven by Postgres only. It runs under `pg_try_advisory_xact_lock`, so with several workers only one runs each pass. Every pass rebuilds the needed work from database state:
 - **every 2 s:** queue admission;
 - **every 5 s:** expire overdue holds, move waitlist offers on, re-enqueue pending refunds and e-mails, re-enqueue cancellations whose heartbeat is older than 20 s, finish events, run payouts;
-- **every 60 s:** reconcile with the provider;
+- **every 60 s:** reconcile with the provider, up to 300 payments and 600 refunds per pass. Each provider call that gets a `503`, a `429` or a network error is retried with backoff. An item that still fails is skipped until the next pass and does not stop the rest of the pass. A refund listed as stuck (pending for more than 10 minutes) leaves the list as soon as it completes;
 - **every 3 s:** a Redis marker key; when it disappears (`FLUSHALL` or a restart with no data), a full sweep runs at once.
 
 Because job ids are deterministic and handlers idempotent, re-enqueueing everything is harmless. `kill -9` of a worker mid-job works the same way: BullMQ re-delivers the stalled job, or the sweeper re-creates it, and progress is read from Postgres.
@@ -173,6 +201,8 @@ Because job ids are deterministic and handlers idempotent, re-enqueueing everyth
 **Virtual queue** (`queue_entries`, ordered by a bigserial id):
 - **Joining.** Every buyer who opens seat selection joins. Joining is idempotent: `UNIQUE(event_id, user_id)`, so a reload or a second tab keeps the same place.
 - **Engagement.** While demand stays at or below the event's threshold, everyone is admitted at once. Above it the queue becomes "engaged", and this is sticky. From then on, at most `queue_capacity` buyers (200 by default) hold an admission slot.
+  - **Switching on mid-sale.** "More than 500 at the same time" is counted as admitted plus waiting. When sales are already open and buyers arrive one by one, up to 500 can be choosing seats before the queue switches on. Their slots are not taken away. Instead, nobody new is admitted until fewer than 200 are choosing; after that the limit of 200 holds strictly.
+  - **At sales start.** Everyone who arrived early joins while sales are still closed. The first admission tick then sees the full demand, so with more than 500 waiting it admits exactly 200 by join order. This is the scenario of acceptance check 13.
 - **Admission.** New buyers are let in **strictly by id** under `pg_advisory_xact_lock('queue:<event>')`. Joining takes the same lock, so an id is never skipped while it is in flight, and two api copies cannot over-admit.
 - **Slots.** A slot lasts 5 minutes until the first hold, then as long as the hold. A hold without a live slot gets `QUEUE_NOT_ADMITTED`. Positions and ETA reach only their owner, through the private socket room `user:<id>`.
 
@@ -257,5 +287,9 @@ Payment and refund: `pending → succeeded | failed`. A late `failed` never over
 
   The fee is not returned. A rescheduled event allows 100% for 14 days. A cancelled event returns 100% plus the fee. Received (transferred) tickets cannot be refunded by the recipient.
 - **Transfers** close 1 hour before the start. The old QR becomes invalid immediately because QR codes are HMAC-signed over ticket id, nonce and event, and a transfer issues a new ticket and nonce.
+- **Transfer recipient needs an account.** A ticket can only be sent to the e-mail of a registered user (`RECIPIENT_NOT_FOUND` otherwise). The new ticket then appears in that user's account right away. There is no ownerless "claim by link" ticket that could leak through a forwarded e-mail. The recipient also gets an e-mail with the new QR. Sending to your own address gives `TRANSFER_TO_SELF`.
+- **URL state.** Event search (text, city, dates, category, price, "has seats", sort, page) and the finance report period (`/finance?from=YYYY-MM-DD&to=YYYY-MM-DD`) live in the URL. A reload restores them. Back from an event page returns to the same search results. Search filters replace the URL entry while you type. Each change of the report period adds a history entry, so Back steps through the previous periods.
+- **Gate control.** The chosen event lives in the URL (`/checkin?event=<id>`). The organizer's event page links straight to it, and a reload keeps the event. The dropdown lists the controller's events from 12 hours ago onward, nearest first (up to 100). Any other assigned event still opens by its link, so a controller with hundreds of assignments is never locked out of one. The counter shows who has entered and how many are still expected.
+- **Venue upload.** The organizer pastes the JSON layout. It is validated as they type (errors are shown per field path) and drawn on a canvas preview before saving: seats as dots in their zone colour, dance floors as rectangles.
 - **Errors.** One envelope everywhere, `{ error: { code, message, details? }, requestId }`, described in OpenAPI as `ErrorEnvelope`. Unknown errors are logged with the request id and returned as `INTERNAL_ERROR`.
 - **No external services.** Payments go to `paystub`, which shares the database and lives in its own tables, and mail goes to `mailpit`.

@@ -1,0 +1,7 @@
+# Payment stub in chaos mode, used by the acceptance test (apps/api/acceptance):
+#   docker compose -f docker-compose.yml -f docker/compose.chaos.yml up -d --no-deps paystub
+# Same as PAYSTUB_CHAOS=true in .env, without editing .env.
+services:
+  paystub:
+    environment:
+      PAYSTUB_CHAOS: "true"

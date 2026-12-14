@@ -9,7 +9,8 @@
     "start:stub": "node dist/stub/main.js",
     "openapi": "tsc -p tsconfig.build.json && node dist/openapi.js ../web/src/api/openapi.json",
     "test:unit": "vitest run --project unit --passWithNoTests",
-    "test:integration": "vitest run --project integration"
+    "test:integration": "vitest run --project integration",
+    "test:acceptance": "vitest run --project acceptance"
   },
   "dependencies": {
     "@nestjs/common": "^11.2.12",

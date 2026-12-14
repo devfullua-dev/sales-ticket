@@ -25,6 +25,18 @@ export default defineConfig({
           hookTimeout: 180_000,
         },
       },
+      {
+        plugins,
+        // full-scale checks against the running `docker compose` stack (see apps/api/acceptance)
+        test: {
+          name: 'acceptance',
+          include: ['acceptance/**/*.acc.test.ts'],
+          environment: 'node',
+          fileParallelism: false,
+          testTimeout: 3_600_000,
+          hookTimeout: 300_000,
+        },
+      },
     ],
   },
 });

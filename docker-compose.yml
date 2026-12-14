@@ -23,7 +23,7 @@ services:
     command: >
       postgres -c shared_buffers=512MB -c work_mem=32MB -c maintenance_work_mem=512MB
       -c max_connections=300 -c synchronous_commit=on -c max_wal_size=4GB
-    ports: ["55432:5432"]
+    ports: ["15432:5432"]
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
@@ -34,7 +34,7 @@ services:
   redis:
     image: redis:7-alpine
     command: ["redis-server", "--appendonly", "no", "--save", "", "--maxmemory-policy", "noeviction"]
-    ports: ["56379:6379"]
+    ports: ["16379:6379"]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 2s

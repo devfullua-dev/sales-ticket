@@ -36,12 +36,12 @@ jobs:
       postgres:
         image: postgres:16-alpine
         env: { POSTGRES_USER: tickets, POSTGRES_PASSWORD: tickets, POSTGRES_DB: tickets_test }
-        ports: ['55433:5432']
+        ports: ['15433:5432']
         options: >-
           --health-cmd "pg_isready -U tickets" --health-interval 2s --health-retries 30
       redis:
         image: redis:7-alpine
-        ports: ['56380:6379']
+        ports: ['16380:6379']
         options: >-
           --health-cmd "redis-cli ping" --health-interval 2s --health-retries 30
     steps:

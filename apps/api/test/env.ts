@@ -2,10 +2,10 @@
  * Test environment: real Postgres and Redis from docker-compose.test.yml (pnpm infra:up).
  * Durations are shortened so expiry / offers / payouts can be observed in seconds.
  */
-const PG = process.env.TEST_PG_URL ?? 'postgresql://tickets:tickets@localhost:55433';
+const PG = process.env.TEST_PG_URL ?? 'postgresql://tickets:tickets@localhost:15433';
 Object.assign(process.env, {
   DATABASE_URL: `${PG}/tickets_it?connection_limit=40`,
-  REDIS_URL: process.env.TEST_REDIS_URL ?? 'redis://localhost:56380/1',
+  REDIS_URL: process.env.TEST_REDIS_URL ?? 'redis://localhost:16380/1',
   JWT_SECRET: 'integration-test-jwt-secret',
   QR_SECRET: 'integration-test-qr-secret',
   PUBLIC_URL: 'http://localhost:3201',
