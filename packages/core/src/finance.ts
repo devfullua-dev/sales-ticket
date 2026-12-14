@@ -103,7 +103,7 @@ export async function ledgerChecks(db: PrismaClient): Promise<LedgerCheck> {
   const rp = (
     await db.$queryRaw<{ balance: bigint; pending: bigint | null }[]>`
       SELECT (SELECT balance FROM ledger_accounts WHERE code = 'refunds_payable') AS balance,
-             (SELECT sum(amount) FROM refunds WHERE status = 'pending') AS pending`
+             (SELECT sum(amount) FROM refunds WHERE status IN ('pending', 'failed')) AS pending`
   )[0]!;
   const entriesSum = toNum(all.s);
   const refundsPayableBalance = -toNum(rp.balance);

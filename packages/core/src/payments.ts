@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import type { RuleDurations } from '@tickets/shared';
 import { priceOrder, rooms, WS } from '@tickets/shared';
-import type { Tx } from './db';
+import { advisoryXactLock, type Tx } from './db';
 import { conflict, forbidden, notFound } from './errors';
 import { Effects, QUEUES, jobIds } from './effects';
 import { ACCOUNTS, postLedger } from './ledger';
 import { addHistory, enqueueEmail, SYSTEM } from './outbox';
-import { lockEventForSale, lockOrder } from './orders';
+import { lockEventForSale, lockOrder, placesOfUser } from './orders';
 import { newNonce } from './qr';
 import { closeSlotForOrder } from './queue';
 import { recordSeatChange, syncSoldOut } from './seats';
@@ -92,6 +92,13 @@ export async function processPaymentSucceeded(tx: Tx, effects: Effects, paymentI
   await tx.$executeRaw`
     UPDATE payments SET status = 'succeeded', processed_at = now(), updated_at = now() WHERE id = ${paymentId}::uuid`;
 
+  // Same per-buyer lock as holds, taken before the order row (same order as holdSeats → no deadlock):
+  // a late payment is checked against the buyer's other orders that were placed meanwhile.
+  const owner = (
+    await tx.$queryRaw<{ user_id: string; event_id: string }[]>`SELECT user_id, event_id FROM orders WHERE id = ${payment.order_id}::uuid`
+  )[0];
+  if (!owner) throw notFound('Order');
+  await advisoryXactLock(tx, `user-event:${owner.user_id}:${owner.event_id}`);
   const order = await lockOrder(tx, payment.order_id);
   const ev = await eventInfo(tx, order.event_id);
   const buyer = { id: order.user_id, role: 'buyer' as const };
@@ -114,6 +121,13 @@ export async function processPaymentSucceeded(tx: Tx, effects: Effects, paymentI
                OR ((hold_order_id IS NULL OR hold_expires_at <= now()) AND NOT reserved_for_waitlist))) AS ok
         FROM event_seats WHERE id = ANY(${seatIds}::bigint[]) ORDER BY id FOR UPDATE`;
     ok = seats.length === items.length && seats.every((s) => s.ok);
+  }
+  const late = order.status === 'expired' || order.hold_expires_at <= order.now;
+  if (ok && late) {
+    // The hold ended, so this order no longer counted towards the per-person limit; the buyer may
+    // have bought more since. Tickets are issued only if the limit still holds — otherwise refund.
+    const limit = (await tx.$queryRaw<{ per_user_limit: number }[]>`SELECT per_user_limit FROM events WHERE id = ${order.event_id}::uuid`)[0]!;
+    ok = (await placesOfUser(tx, order.user_id, order.event_id)) + items.length <= limit.per_user_limit;
   }
   if (ok && order.status === 'expired' && order.promo_code_id) {
     // the promo use was returned on expiry; take it again or refund

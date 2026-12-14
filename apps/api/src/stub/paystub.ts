@@ -162,7 +162,17 @@ export class StubApiController implements OnModuleInit {
   }
 
   private async completeRefund(refundId: string): Promise<void> {
+    const cfg = loadConfig();
+    const failRate = cfg.PAYSTUB_REFUND_FAIL_RATE ?? 0;
+    const refuse = Math.random() < failRate;
     const done = await this.db.$transaction(async (tx) => {
+      if (refuse) {
+        const r = (await tx.$queryRaw<StubRefundRow[]>`
+          UPDATE paystub_refunds SET status = 'failed', updated_at = now() WHERE id = ${refundId} AND status = 'pending' RETURNING *`)[0];
+        if (!r) return null;
+        const p = (await tx.$queryRaw<StubPaymentRow[]>`SELECT * FROM paystub_payments WHERE id = ${r.payment_id}`)[0]!;
+        return { r, p };
+      }
       const r = (await tx.$queryRaw<StubRefundRow[]>`
         UPDATE paystub_refunds SET status = 'succeeded', updated_at = now() WHERE id = ${refundId} AND status = 'pending' RETURNING *`)[0];
       if (!r) return null;
@@ -173,9 +183,16 @@ export class StubApiController implements OnModuleInit {
     if (!done) return;
     this.hooks.dispatch(done.r.callback_url, {
       id: id('evt'),
-      type: 'refund.succeeded',
+      type: refuse ? 'refund.failed' : 'refund.succeeded',
       createdAt: new Date().toISOString(),
-      data: { paymentId: done.p.id, merchantRef: done.p.merchant_ref, amount: done.r.amount, refundId: done.r.id, refundIdempotencyKey: done.r.idempotency_key },
+      data: {
+        paymentId: done.p.id,
+        merchantRef: done.p.merchant_ref,
+        amount: done.r.amount,
+        refundId: done.r.id,
+        refundIdempotencyKey: done.r.idempotency_key,
+        ...(refuse ? { failureReason: 'card account closed' } : {}),
+      },
     });
   }
 

@@ -119,6 +119,18 @@ export async function withProviderRetry<T>(fn: () => Promise<T>, attempts = 5): 
   }
 }
 
+/**
+ * Idempotency key of a refund at the provider. Round 0 is the refund id itself; after the provider
+ * refused a refund and finance sends it again, round n uses `<id>_r<n>` (uuids contain no `_`).
+ */
+export function refundProviderKey(refundId: string, round: number): string {
+  return round === 0 ? refundId : `${refundId}_r${round}`;
+}
+export function parseRefundProviderKey(key: string): { refundId: string; round: number } {
+  const m = /^([0-9a-f-]{36})(?:_r(\d+))?$/i.exec(key);
+  return m ? { refundId: m[1]!, round: m[2] ? Number(m[2]) : 0 } : { refundId: key, round: 0 };
+}
+
 export function signWebhook(secret: string, timestamp: string, body: string): string {
   return createHmac('sha256', secret).update(`${timestamp}.${body}`).digest('hex');
 }
@@ -140,5 +152,5 @@ export type WebhookPayload = {
   id: string;
   type: 'payment.succeeded' | 'payment.failed' | 'refund.succeeded' | 'refund.failed';
   createdAt: string;
-  data: { paymentId: string; merchantRef: string; amount: number; refundId?: string; refundIdempotencyKey?: string };
+  data: { paymentId: string; merchantRef: string; amount: number; refundId?: string; refundIdempotencyKey?: string; failureReason?: string };
 };

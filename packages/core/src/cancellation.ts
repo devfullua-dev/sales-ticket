@@ -22,6 +22,7 @@ export async function runMassCancellation(
       SELECT o.id FROM orders o
        WHERE o.event_id = ${eventId}::uuid AND o.status IN ('paid', 'partially_refunded') AND o.refunded_amount < o.paid_amount
          AND NOT EXISTS (SELECT 1 FROM refunds r WHERE r.order_id = o.id AND r.reason = 'event_cancelled')
+         AND EXISTS (SELECT 1 FROM tickets t WHERE t.order_id = o.id AND t.status = 'valid')
        ORDER BY o.id LIMIT ${batchSize}`;
     if (batch.length === 0) break;
     for (const { id } of batch) {

@@ -238,14 +238,22 @@ export async function refundOrderForCancellation(tx: Tx, effects: Effects, order
     SELECT id FROM refunds WHERE order_id = ${orderId}::uuid AND reason = 'event_cancelled'`;
   if (exists.length > 0) return false;
   const ev = await loadEvent(tx, order.event_id);
-  const valid = await tx.$queryRaw<{ id: bigint; fee: number }[]>`
-    SELECT id, fee FROM tickets WHERE order_id = ${orderId}::uuid AND status = 'valid' FOR UPDATE`;
-  const feePart = Math.min(remaining, valid.reduce((s, v) => s + v.fee, 0));
+  // Only tickets that are still valid are returned — each one in full, price and service fee.
+  // Money already returned for other tickets stays as it was: a ticket refunded earlier by the
+  // buyer kept its fee, so `paid − refunded` would overpay that fee (out of the organizer's account).
+  const valid = await tx.$queryRaw<{ id: bigint; paid_price: number; fee: number }[]>`
+    SELECT id, paid_price, fee FROM tickets WHERE order_id = ${orderId}::uuid AND status = 'valid' FOR UPDATE`;
+  if (valid.length === 0) return false;
+  const fees = valid.reduce((s, v) => s + v.fee, 0);
+  const prices = valid.reduce((s, v) => s + v.paid_price, 0);
+  // never more than is left on the order (a finance partial refund may already have returned part of it)
+  const total = Math.min(remaining, prices + fees);
+  const feePart = Math.min(fees, total);
   await tx.$executeRaw`UPDATE tickets SET status = 'cancelled', updated_at = now() WHERE order_id = ${orderId}::uuid AND status = 'valid'`;
   const refundId = await approveRefund(tx, effects, {
     orderId,
     ev,
-    ticketPart: remaining - feePart,
+    ticketPart: total - feePart,
     feePart,
     reason: 'event_cancelled',
     note: 'event cancelled',
@@ -253,6 +261,33 @@ export async function refundOrderForCancellation(tx: Tx, effects: Effects, order
     ticketIds: valid.map((v) => v.id),
   });
   return refundId !== null;
+}
+
+/**
+ * Provider refused the refund (refund.failed, or reconciliation saw `failed`). No money moved, so
+ * the ledger stays as is: the amount is still owed to the buyer in `refunds_payable`. The refund
+ * becomes `failed`, is listed for finance, and is sent again only by an explicit retry (new round).
+ * Only the round that is current can fail — a stale notice of an earlier round changes nothing.
+ */
+export async function failRefund(
+  tx: Tx,
+  effects: Effects,
+  refundId: string,
+  round: number,
+  providerRefundId: string | null,
+  reason: string,
+): Promise<boolean> {
+  const rows = await tx.$queryRaw<{ order_id: string; amount: number }[]>`
+    UPDATE refunds SET status = 'failed', failed_at = now(), updated_at = now(), last_error = ${reason.slice(0, 500)},
+           provider_refund_id = coalesce(provider_refund_id, ${providerRefundId})
+     WHERE id = ${refundId}::uuid AND status = 'pending' AND provider_round = ${round}
+     RETURNING order_id, amount`;
+  const r = rows[0];
+  if (!r) return false;
+  await addHistory(tx, r.order_id, 'refund_failed', SYSTEM, { refundId, amount: r.amount, reason });
+  const buyer = (await tx.$queryRaw<{ id: string }[]>`SELECT user_id AS id FROM orders WHERE id = ${r.order_id}::uuid`)[0];
+  if (buyer) effects.emit(rooms.user(buyer.id), WS.order, { orderId: r.order_id });
+  return true;
 }
 
 /** Provider confirmed the refund: money leaves our provider balance. Exactly once per refund. */

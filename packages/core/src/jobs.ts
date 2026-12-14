@@ -12,7 +12,15 @@ export async function retryJob(db: PrismaClient, kind: JobKind, id: string): Pro
   const fx = new Effects();
   const suffix = `_retry${Date.now()}`;
   if (kind === 'refund') {
-    const n = await db.$executeRaw`UPDATE refunds SET last_error = NULL, updated_at = now() WHERE id::text = ${id} AND status = 'pending'`;
+    // a pending refund is simply re-sent (same provider key); one the provider refused starts a new
+    // round with a new provider key — the amount is still owed in refunds_payable, the ledger is untouched
+    const n = await db.$executeRaw`
+      UPDATE refunds
+         SET status = 'pending',
+             provider_round = provider_round + CASE WHEN status = 'failed' THEN 1 ELSE 0 END,
+             provider_refund_id = CASE WHEN status = 'failed' THEN NULL ELSE provider_refund_id END,
+             failed_at = NULL, last_error = NULL, updated_at = now()
+       WHERE id::text = ${id} AND status IN ('pending', 'failed')`;
     if (n > 0) fx.job({ queue: QUEUES.refunds, name: 'refund-send', data: { refundId: id }, jobId: jobIds.refund(id) + suffix });
   } else if (kind === 'email') {
     const n = await db.$executeRaw`

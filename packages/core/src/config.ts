@@ -14,6 +14,8 @@ const EnvSchema = z.object({
   PAYSTUB_API_KEY: z.string().min(4),
   PAYSTUB_CHAOS: z.enum(['true', 'false', '1', '0']).default('false').transform((v) => v === 'true' || v === '1'),
   PAYSTUB_RATE_LIMIT_RPS: z.coerce.number().int().min(1).default(20),
+  /** Share of refunds the stub refuses with refund.failed (0..1, default 0). */
+  PAYSTUB_REFUND_FAIL_RATE: z.coerce.number().min(0).max(1).optional(),
   PROVIDER_RPS: z.coerce.number().int().min(1).default(15),
   SMTP_HOST: z.string().default('localhost'),
   SMTP_PORT: z.coerce.number().int().default(1025),

@@ -328,6 +328,8 @@ model Refund {
   status           RefundStatus @default(pending)
   providerRefundId String?      @map("provider_refund_id")
   attempts         Int          @default(0)
+  providerRound    Int          @default(0) @map("provider_round")
+  failedAt         DateTime?    @map("failed_at") @db.Timestamptz(3)
   lastError        String?      @map("last_error")
   createdById      String?      @map("created_by_id") @db.Uuid
   createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)

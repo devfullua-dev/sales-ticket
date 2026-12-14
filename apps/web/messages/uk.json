@@ -168,7 +168,7 @@
       "tickets_issued": "Квитки випущено",
       "expired": "Час утримання минув",
       "refund_requested": "Запит на повернення",
-      "refund_completed": "Гроші повернено",
+      "refund_completed": "Гроші повернено", "refund_failed": "Провайдер відхилив повернення — фінансист повторить його",
       "ticket_refunded": "Квиток повернено",
       "ticket_transferred": "Квиток передано",
       "checked_in": "Вхід на подію",

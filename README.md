@@ -37,6 +37,8 @@ To force a socket onto one api copy, add `?node=a` or `?node=b` to any page URL.
 
 Chaos mode for the payment stub: set `PAYSTUB_CHAOS=true` in `.env` and run `docker compose up -d`. It turns on lost, duplicated, delayed (≤ 60 s), reordered and badly signed webhooks, and a 503 on every 10th API request.
 
+Refused refunds: set `PAYSTUB_REFUND_FAIL_RATE` (0–1, default 0) and the stub answers that share of refunds with `refund.failed`.
+
 ### Demo logins (password for all: `Passw0rd!`)
 
 | Role | Logins |
@@ -60,7 +62,7 @@ pnpm install
 pnpm typecheck && pnpm lint          # tsc --noEmit in every package, eslint
 pnpm test:unit                       # shared rules/pricing + web plurals/money (no infrastructure)
 pnpm infra:up                        # Postgres :15433 + Redis :16380 on tmpfs (docker-compose.test.yml)
-pnpm test:integration                # 33 tests on real Postgres + Redis (fresh database per run)
+pnpm test:integration                # 38 tests on real Postgres + Redis (fresh database per run)
 pnpm openapi:check                   # regenerate openapi.json + web client types, fail on diff
 cp .env.example .env && docker compose up --build -d
 pnpm --filter @tickets/web exec playwright install chromium
@@ -80,6 +82,7 @@ The integration suite starts **two api copies, the payment stub and worker insta
 | `07-queue-waitlist` | 1,000 joins via both copies → exactly 200 admitted, strictly in order; reload keeps position; racing admission ticks from two DB clients; waitlist offer → expiry → next |
 | `08-tickets-realtime` | transfer: new QR admitted, old one rejected; forged QR; one QR at two gates → admitted once; refunded ticket rejected; hold via copy A seen on copy B < 1 s; replay by seq; private rooms; admin room only for the owner |
 | `09-chaos-perf` | chaos stub: everything counted once, reconciliation finds lost webhooks; 10k-seat map < 200 ms, reports fast |
+| `10-regressions` | a late payment cannot exceed the per-person limit (6 + late 6 → still 6 tickets, the late one refunded); cancellation after a partial refund returns 1 050 ₴, not 1 100 ₴, and the organizer owes 0; `refund.failed` and a lost refusal found by reconciliation → `failed`, visible to finance, retried once under a new key |
 | `99-reconciliation` | after all suites: ledger sum 0, no unbalanced transactions, no discrepancies |
 
 Playwright tests are in `apps/web/e2e`. They need the compose stack.
@@ -137,7 +140,7 @@ A few `429`s can appear right after `FLUSHALL`, because the shared rate-limit wi
   - unique `orders(user_id, event_id) WHERE status='holding'`, so two tabs share one cart;
   - `promo_codes.used_count <= max_uses`.
 - **Late payment.** A payment can arrive after the hold ended, because the stub page stays open. In that case:
-  - if every seat is still free, they are taken and tickets are issued;
+  - if every seat is still free **and the buyer is still within the per-person limit**, the seats are taken and tickets are issued. The limit is checked again because an expired order stops counting towards it, so the buyer may have bought more in the meantime. The check takes the same per-buyer advisory lock as holds;
   - otherwise the payment is recorded as `payment_unfulfilled` and a full `unfulfilled` refund is created automatically. At most one per payment is allowed, enforced by a unique index.
 - **Server time.** The timer is based on the server clock: every hold, order and socket subscription returns `serverNow`. The client keeps an offset (`syncServerTime`), so a computer clock that is 5 minutes off still shows the right countdown.
 
@@ -168,7 +171,7 @@ Reconciliation (finance → Reconciliation, `GET /api/finance/reconciliation`) c
 - the sum of all entries is 0;
 - no transaction is unbalanced;
 - stored balances match the entries;
-- `refunds_payable` equals the refunds still pending;
+- `refunds_payable` equals the refunds still owed to buyers (`pending` plus `failed`);
 - the provider issues found by the minute-by-minute reconciliation are listed.
 
 ## Background jobs
@@ -209,7 +212,7 @@ Because job ids are deterministic and handlers idempotent, re-enqueueing everyth
 **Mass cancellation:**
 1. `POST /organizer/events/:id/cancel` sets the event to `cancelled` under `FOR UPDATE`. From that moment every hold, checkout and transfer is refused, because they all lock the event row first.
 2. It ends live holds and creates the `cancellations` row with the total, then enqueues `mass-cancel`.
-3. The job walks the paid orders in batches. For each order it runs one short transaction that refunds 100% including the fee, invalidates tickets and enqueues `refund-send`.
+3. The job walks the paid orders that still have valid tickets, in batches. For each order it runs one short transaction that returns **every still-valid ticket in full, price plus its service fee**, invalidates those tickets and enqueues `refund-send`. Money returned earlier is not counted again. For example, a ticket the buyer returned before the cancellation got its price back and its fee stayed, so that fee is not refunded a second time out of the organizer's account. An order whose tickets were all returned earlier is not part of the cancellation.
 4. Progress, counted from `refunds`, goes to the organizer's admin socket room and to `GET …/cancellation`.
 
 A repeated cancel only re-enqueues the same job id. A crash resumes from the database. A second worker cannot create a duplicate, because of the unique `refunds(order_id) WHERE reason='event_cancelled'`.
@@ -251,7 +254,11 @@ worker ── @socket.io/redis-emitter ─────────────�
 | `finished` | `paid_out` | payout done (3 days later) |
 
 Ticket: `valid → transferred` (a new valid ticket is created for the recipient), `valid → refunded`, `valid → cancelled` (event cancelled). Check-in sets `checked_in_at` once, using a conditional UPDATE.
-Payment and refund: `pending → succeeded | failed`. A late `failed` never overrides `succeeded`.
+Payment: `pending → succeeded | failed`. A late `failed` never overrides `succeeded`.
+Refund: `pending → succeeded`, or `pending → failed` when the provider refuses it.
+- **How a refusal arrives:** through a `refund.failed` webhook or, if that notice is lost, through the reconciliation.
+- **What it changes:** a refused refund moves no money, so the ledger is untouched and the amount stays owed in `refunds_payable`. It appears in the finance Jobs panel and as a `refund_failed` reconciliation issue.
+- **Retry:** `failed → pending` happens only when finance retries the refund. The retry goes to the provider under a new key (`<refund id>_r<round>`), because the provider would otherwise just replay the stored refusal. A stale notice about an earlier round is ignored.
 
 ## Indexes and constraints
 

@@ -176,8 +176,9 @@ export async function cancelEvent(tx: Tx, effects: Effects, organizerId: string,
   await tx.$executeRaw`UPDATE events SET status = 'cancelled', cancelled_at = now(), updated_at = now() WHERE id = ${eventId}::uuid`;
   const total = (
     await tx.$queryRaw<{ n: bigint }[]>`
-      SELECT count(*) AS n FROM orders
-       WHERE event_id = ${eventId}::uuid AND status IN ('paid', 'partially_refunded') AND refunded_amount < paid_amount`
+      SELECT count(*) AS n FROM orders o
+       WHERE o.event_id = ${eventId}::uuid AND o.status IN ('paid', 'partially_refunded') AND o.refunded_amount < o.paid_amount
+         AND EXISTS (SELECT 1 FROM tickets t WHERE t.order_id = o.id AND t.status = 'valid')`
   )[0]!.n;
   await tx.$executeRaw`
     INSERT INTO cancellations (event_id, total_orders, requested_by, status, completed_at)

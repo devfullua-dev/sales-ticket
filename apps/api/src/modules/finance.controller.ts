@@ -71,7 +71,7 @@ export class FinanceController {
       SELECT id, queue, job_name, job_id, error, attempts, failed_at FROM job_failures WHERE resolved_at IS NULL ORDER BY failed_at DESC LIMIT 200`;
     const stuck = await db.$queryRaw<{ kind: string; id: string; status: string; since: Date; detail: string | null }[]>`
       SELECT 'refund' AS kind, id::text, status::text, updated_at AS since, last_error AS detail FROM refunds
-       WHERE status = 'pending' AND updated_at < now() - interval '2 minutes'
+       WHERE status = 'failed' OR (status = 'pending' AND updated_at < now() - interval '2 minutes')
       UNION ALL
       SELECT 'email', id::text, status::text, created_at, last_error FROM emails
        WHERE status IN ('pending', 'sending', 'failed') AND created_at < now() - interval '2 minutes'

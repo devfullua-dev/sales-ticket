@@ -59,7 +59,7 @@ export async function lockEventForSale(tx: Tx, eventId: string): Promise<EventRo
 }
 
 /** Number of places a buyer has for the event: live holds + valid tickets from all of their orders. */
-async function placesOfUser(tx: Tx, userId: string, eventId: string): Promise<number> {
+export async function placesOfUser(tx: Tx, userId: string, eventId: string): Promise<number> {
   const rows = await tx.$queryRaw<{ n: bigint }[]>`
     SELECT
       (SELECT count(*) FROM order_items i JOIN orders o ON o.id = i.order_id
