@@ -18,6 +18,11 @@ export type CheckoutPlan = { orderId: string; paymentId: string; amount: number;
  * Repeating checkout returns the same open payment, so double clicks / retries never create two.
  */
 export async function prepareCheckout(tx: Tx, userId: string, orderId: string): Promise<CheckoutPlan> {
+  // lock order: event first, then the order — the same order as holds and cancellation, so a
+  // checkout racing an event cancellation waits instead of deadlocking (an order's event never changes)
+  const owner = (await tx.$queryRaw<{ event_id: string }[]>`SELECT event_id FROM orders WHERE id = ${orderId}::uuid`)[0];
+  if (!owner) throw notFound('Order');
+  await tx.$queryRaw`SELECT 1 FROM events WHERE id = ${owner.event_id}::uuid FOR SHARE`;
   const order = await lockOrder(tx, orderId);
   if (order.user_id !== userId) throw forbidden();
   if (order.status !== 'holding' && order.status !== 'awaiting_payment') {
